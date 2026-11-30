@@ -7,6 +7,7 @@ async function analyzeInventory(tenantId) {
 
   return {
     totalProducts: report.totalProducts,
+    products: report.products,
     lowStockProducts: report.lowStockProducts,
     lowStockItems: report.lowStockItems,
 

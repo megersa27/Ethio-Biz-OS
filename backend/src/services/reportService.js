@@ -312,47 +312,54 @@ async function sumExpenses(tenantId, filters = {}) {
 async function inventorySnapshot(tenantId) {
   const businessObjectId = new mongoose.Types.ObjectId(tenantId);
 
-  const [totalProducts, lowStockItems, valueRows] = await Promise.all([
-    Product.countDocuments({
-      businessId: businessObjectId,
-      isActive: true,
-    }),
+  const [totalProducts, products, lowStockItems, valueRows] =
+    await Promise.all([
+      Product.countDocuments({
+        businessId: businessObjectId,
+        isActive: true,
+      }),
 
-    // A product is low stock when stock has fallen to or below its reorder point.
-    Product.find({
-      businessId: businessObjectId,
-      isActive: true,
-      $expr: { $lte: ["$stockQuantity", "$minimumStockLevel"] },
-    })
-      .sort({ stockQuantity: 1 })
-      .limit(50)
-      .select("name unit stockQuantity minimumStockLevel"),
+      Product.find({
+        businessId: businessObjectId,
+        isActive: true,
+      })
+        .sort({ name: 1 })
+        .limit(500)
+        .select("name category unit costPriceMinor sellingPriceMinor stockQuantity minimumStockLevel")
+        .lean(),
 
-    // Total stock value at cost.
-    Product.aggregate([
-      { $match: { businessId: businessObjectId, isActive: true } },
-      {
-        $group: {
-          _id: null,
-          inventoryValueMinor: {
-            $sum: { $multiply: ["$stockQuantity", "$costPriceMinor"] },
+      Product.find({
+        businessId: businessObjectId,
+        isActive: true,
+        $expr: { $lte: ["$stockQuantity", "$minimumStockLevel"] },
+      })
+        .sort({ stockQuantity: 1 })
+        .limit(50)
+        .select("name unit stockQuantity minimumStockLevel"),
+
+      Product.aggregate([
+        { $match: { businessId: businessObjectId, isActive: true } },
+        {
+          $group: {
+            _id: null,
+            inventoryValueMinor: {
+              $sum: { $multiply: ["$stockQuantity", "$costPriceMinor"] },
+            },
           },
         },
-      },
-    ]),
-  ]);
+      ]),
+    ]);
 
-  // Fractional quantities (kg, litre) can produce fractional santim; round to whole santim.
   const rawValue = valueRows[0]?.inventoryValueMinor || 0;
 
   return {
     totalProducts,
+    products,
     lowStockCount: lowStockItems.length,
     lowStockItems,
     inventoryValueMinor: Math.round(rawValue),
   };
 }
-
 // Dashboard summary combining sales, expenses, profit and inventory state.
 async function getDashboardSummary(tenantId, filters = {}) {
   validateTenantId(tenantId);
@@ -508,6 +515,7 @@ async function getStockReport(tenantId) {
 
   return {
     totalProducts: inventory.totalProducts,
+    products: inventory.products,
     lowStockProducts: inventory.lowStockCount,
     lowStockItems: inventory.lowStockItems,
     inventoryValueMinor: inventory.inventoryValueMinor,
