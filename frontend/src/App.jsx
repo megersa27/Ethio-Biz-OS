@@ -16,6 +16,7 @@ import {
   ShoppingCart,
   TrendingUp,
   Users,
+  UserCog,
   Wallet,
 } from 'lucide-react';
 import './App.css';
@@ -29,6 +30,7 @@ import ReportsPage from './pages/ReportsPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
 import HelpPage from './pages/HelpPage.jsx';
 import AIAssistantPage from './pages/AIAssistantPage.jsx';
+import EmployeesPage from './pages/EmployeesPage.jsx';
 import { StatCard, SalesChart, StockAlerts, RecentSales } from './components/dashboard/DashboardWidgets.jsx';
 import { formatMinor } from './utils/currency.js';
 import Sidebar from './components/layout/Sidebar.jsx';
@@ -39,9 +41,11 @@ import {
   getCustomers,
 } from './services/api.js';
 import { useAuth } from './context/AuthContext.jsx';
+import { canAccessPage } from './utils/permissions.js';
 
 // Each nav item carries a stable `key` used for routing; the visible label is
 // resolved through i18n so the whole UI switches language together.
+// Items with a `permission` are hidden from roles that lack it.
 const navItems = [
   { key: 'dashboard', icon: LayoutDashboard },
   { key: 'sales', icon: ShoppingCart },
@@ -50,7 +54,8 @@ const navItems = [
   { key: 'customers', icon: Users },
   { key: 'expenses', icon: CreditCard },
   { key: 'reports', icon: ClipboardList },
-    { key: 'aiAssistant', icon: Bot },
+  { key: 'aiAssistant', icon: Bot },
+  { key: 'employees', icon: UserCog },
 ];
 
 function PlaceholderPage({ page, setActivePage }) {
@@ -87,6 +92,8 @@ function getDashboardPeriodFilters(period, now = new Date()) {
   if (period === 'This week') {
     const mondayOffset = (start.getDay() + 6) % 7;
     start.setDate(start.getDate() - mondayOffset);
+  } else if (period === 'This month') {
+    start = new Date(now.getFullYear(), now.getMonth(), 1);
   } else if (period === 'This year') {
     start = new Date(now.getFullYear(), 0, 1);
   }
@@ -115,6 +122,17 @@ export default function App() {
   const [dashboardError, setDashboardError] = useState('');
   const [dashboardRefresh, setDashboardRefresh] = useState(0);
   const { auth, authChecking, login, logout, updateProfile } = useAuth();
+  const userRole = auth?.user?.role || '';
+  const isOwner = userRole === 'OWNER';
+  // Only show navigation items the user's role may access.
+  const visibleNavItems = navItems.filter((item) => canAccessPage(userRole, item.key));
+
+  // If the active page is not permitted for this role, fall back to the dashboard.
+  useEffect(() => {
+    if (auth && !canAccessPage(userRole, activePage)) {
+      setActivePage('dashboard');
+    }
+  }, [auth, userRole, activePage]);
 
   const [theme, setTheme] = useState(() => {
     if (typeof window === 'undefined') return 'light';
@@ -267,24 +285,30 @@ export default function App() {
 
   const salesLabel = period === 'Today'
     ? t('dashboard.salesToday')
-    : period === 'This year'
-      ? t('dashboard.salesYear')
-      : t('dashboard.salesWeek');
+    : period === 'This month'
+      ? t('dashboard.salesMonth')
+      : period === 'This year'
+        ? t('dashboard.salesYear')
+        : t('dashboard.salesWeek');
   const expensesLabel = period === 'Today'
     ? t('dashboard.expensesToday')
-    : period === 'This year'
-      ? t('dashboard.expensesYear')
-      : t('dashboard.expensesWeek');
+    : period === 'This month'
+      ? t('dashboard.expensesMonth')
+      : period === 'This year'
+        ? t('dashboard.expensesYear')
+        : t('dashboard.expensesWeek');
   const profitLabel = period === 'Today'
     ? t('dashboard.profitToday')
-    : period === 'This year'
-      ? t('dashboard.profitYear')
-      : t('dashboard.profitWeek');
+    : period === 'This month'
+      ? t('dashboard.profitMonth')
+      : period === 'This year'
+        ? t('dashboard.profitYear')
+        : t('dashboard.profitWeek');
 
   return (
     <div className="app-shell">
       <Sidebar
-        navItems={navItems}
+        navItems={visibleNavItems}
         activePage={activePage}
         setActivePage={setActivePage}
         isOpen={isSidebarOpen}
@@ -301,9 +325,12 @@ export default function App() {
           theme={theme}
           onToggleTheme={toggleTheme}
           onOpenMenu={() => setIsSidebarOpen(true)}
-          onNavigate={setActivePage}
+          onNavigate={(page) => {
+            if (canAccessPage(userRole, page)) setActivePage(page);
+          }}
           userName={auth.user?.name}
           userPhoto={auth.user?.photo}
+          userRole={userRole}
           businessName={auth.business?.name}
           onSettings={() => setActivePage('settings')}
           onLogout={logout}
@@ -432,6 +459,8 @@ export default function App() {
             </>
           ) : activePage === 'inventory' ? (
             <InventoryPage token={auth.accessToken} />
+          ) : activePage === 'employees' ? (
+            <EmployeesPage token={auth.accessToken} />
           ) : activePage === 'help' ? (
             <HelpPage
               onGoToDashboard={() => setActivePage('dashboard')}

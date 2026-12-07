@@ -1,0 +1,75 @@
+.employees-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.employees-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.employees-form .form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.employees-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted, #5c6b60);
+}
+
+.employees-form .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.employees-notice,
+.employees-error {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.employees-notice {
+  background: #e7f4ec;
+  color: #176b4d;
+  border: 1px solid #bfe3cf;
+}
+
+.employees-error {
+  background: #fdecec;
+  color: #a33;
+  border: 1px solid #f2c4c4;
+}
+
+.employees-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.employees-actions .small {
+  padding: 6px 10px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.employees-actions .danger {
+  color: #a33;
+  border-color: #e6bcbc;
+}
+
+.role-select {
+  min-width: 140px;
+  padding: 6px 8px;
+  font-size: 12px;
+}

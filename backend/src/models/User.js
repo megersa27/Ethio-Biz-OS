@@ -53,9 +53,16 @@ const userSchema = new mongoose.Schema(
 
     role: {
       type: String,
-      enum: ["OWNER", "STAFF"],
-      default: "STAFF",
+      enum: ["OWNER", "MANAGER", "CASHIER", "INVENTORY_MANAGER"],
+      default: "CASHIER",
       required: true,
+    },
+
+    // The owner who created this employee account, when applicable.
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
     },
 
     isActive: {

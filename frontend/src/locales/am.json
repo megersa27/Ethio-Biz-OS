@@ -35,7 +35,8 @@
     "help": "እርዳታ",
     "needHand": "እርዳታ ያስፈልግዎታል?",
     "helpBody": "የስራ ቦታዎን ለመጠቀለል እርዳታ ያግኙ።",
-    "visitHelp": "የእርዳታ ማዕከል ይጎብኙ"
+    "visitHelp": "የእርዳታ ማዕከል ይጎብኙ",
+    "employees": "ሠራቂዎች"
   },
   "help": {
     "eyebrow": "የእርዳታ ማዕከል",
@@ -143,12 +144,15 @@
     "fromRecords": "ከንግድ መዝገቦች",
     "salesToday": "የዛሬ ሽያጭ",
     "salesWeek": "የዚህ ሳምንት ሽያጭ",
+    "salesMonth": "የዚህ ወር ሽያጭ",
     "salesYear": "የዚህ ዓመት ሽያጭ",
     "expensesToday": "የዛሬ ወጪዎች",
     "expensesWeek": "የዚህ ሳምንት ወጪዎች",
+    "expensesMonth": "የዚህ ወር ወጪዎች",
     "expensesYear": "የዚህ ዓመት ወጪዎች",
     "profitToday": "የዛሬ የተጣራ ትርፍ",
     "profitWeek": "የዚህ ሳምንት የተጣራ ትርፍ",
+    "profitMonth": "የዚህ ወር የተጣራ ትርፍ",
     "profitYear": "የዚህ ዓመት የተጣራ ትርፍ",
     "profitNote": "የሽያጭ ትርፍ ወጪ ካለ",
     "creditOutstanding": "ያልተከፈለ ብድር",
@@ -156,6 +160,7 @@
     "footer": "EthioBiz MS · የንግድ ግንዛቤ ቀላል ተደርጓል · በቀጥታ የንግድ መዝገቦች",
     "periodToday": "ዛሬ",
     "periodWeek": "ይህ ሳምንት",
+    "periodMonth": "ይህ ወር",
     "periodYear": "ይህ ዓመት"
   },
   "chart": {
@@ -640,5 +645,48 @@
     "network": "ከሰርቨር ጋር መገናኘት አልተቻለም። backend እየሰራ መሆኑን ያረጋግጡ።",
     "parse": "ከሰርቨር የመጣው ምላሽ ትክክለኛ አይደለም።",
     "requestFailed": "ጥያቄው አልተሳካም ({{status}})"
+  },
+  "roles": {
+    "OWNER": "ባለቤት",
+    "MANAGER": "ሥራ አስኪያጅ",
+    "CASHIER": "ገንዢ",
+    "INVENTORY_MANAGER": "የክምችት አስተዳዳሪ"
+  },
+  "employees": {
+    "eyebrow": "ቡድንዎ",
+    "title": "ሠራቂዎችና ሚናዎች",
+    "lead": "ለሠራቂዎችዎ መለያ ይፍጠሩና እያንዳንዱ ሚና ምን መድረስ እንደሚችል ይቆጣጠሩ።",
+    "add": "ሠራቂ ያክሉ",
+    "formTitle": "አዲስ የሠራቂ መለያ",
+    "formSubtitle": "ሠራቂው በዚህ ኢሜይል ወይም ስልክ እና የመግቢያ ቃል ይገባል።",
+    "name": "ሙሉ ስም",
+    "role": "ሚና",
+    "email": "ኢሜይል",
+    "emailOptional": "ኢሜይል (ስልክ ከሌለ አማራጭ)",
+    "phone": "ስልክ",
+    "password": "ጊዜያዊ የመግቢያ ቃል",
+    "create": "መለያ ይፍጠሩ",
+    "listTitle": "የቡድን አባላት",
+    "listSubtitle": "ሚናዎችን፣ ንቁነትንና የመግቢያ ቃላትን ያስተዳድሩ",
+    "contact": "እውቂያ",
+    "status": "ሁኔታ",
+    "actions": "ተግባራት",
+    "active": "ንቁ",
+    "inactive": "ንቁ አይደለም",
+    "activate": "ያንቃው",
+    "deactivate": "ያግዱት",
+    "resetPassword": "የመግቢያ ቃል ይቀይሩ",
+    "newPasswordPrompt": "ለ{{name}} አዲስ የመግቢያ ቃል ያስገቡ (ቢያንስ 8 ፊደላት):",
+    "passwordReset": "የመግቢያ ቃል ተዘምኗል።",
+    "delete": "ሠራቂን ይሰርዙ",
+    "deleteConfirm": "የ{{name}} መለያ በቋሚት ይሰረዝ? እንደገና መግባት አይችልም።",
+    "empty": "እስካሁን ሠራቂዎች የሉም። የመጀመሪያውን የቡድን አባል ያክሉ።",
+    "created": "የሠራቂ መለያ ተፈጥሯል።",
+    "updated": "ሠራቂው ተዘምኗል።",
+    "deleted": "ሠራቂው ተሰርዟል።",
+    "errLoad": "ሠራቂዎችን መጫን አልተቻለም።",
+    "errCreate": "የሠራቂ መለያ መፍጠር አልተቻለም።",
+    "errUpdate": "ሠራቂውን ማዘመን አልተቻለም።",
+    "errDelete": "ሠራቂውን መሰረዝ አልተቻለም።"
   }
 }

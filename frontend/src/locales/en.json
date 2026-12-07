@@ -35,7 +35,8 @@
     "help": "Help",
     "needHand": "Need a hand?",
     "helpBody": "Find help to get the most out of your business workspace.",
-    "visitHelp": "Visit help center"
+    "visitHelp": "Visit help center",
+    "employees": "Employees"
   },
   "help": {
     "eyebrow": "HELP CENTER",
@@ -143,12 +144,15 @@
     "fromRecords": "from business records",
     "salesToday": "Today's sales",
     "salesWeek": "Sales this week",
+    "salesMonth": "Sales this month",
     "salesYear": "Sales this year",
     "expensesToday": "Today's expenses",
     "expensesWeek": "Expenses this week",
+    "expensesMonth": "Expenses this month",
     "expensesYear": "Expenses this year",
     "profitToday": "Today's net profit",
     "profitWeek": "Net profit this week",
+    "profitMonth": "Net profit this month",
     "profitYear": "Net profit this year",
     "profitNote": "sales profit minus expenses",
     "creditOutstanding": "Credit outstanding",
@@ -156,6 +160,7 @@
     "footer": "EthioBiz MS · Business insights made simple · Live business records",
     "periodToday": "Today",
     "periodWeek": "This week",
+    "periodMonth": "This month",
     "periodYear": "This year"
   },
   "chart": {
@@ -640,5 +645,48 @@
     "network": "Unable to reach the server. Please make sure your backend is running.",
     "parse": "The response from the server was not valid.",
     "requestFailed": "Request failed ({{status}})"
+  },
+  "roles": {
+    "OWNER": "Owner",
+    "MANAGER": "Manager",
+    "CASHIER": "Cashier",
+    "INVENTORY_MANAGER": "Inventory Manager"
+  },
+  "employees": {
+    "eyebrow": "Your team",
+    "title": "Employees & roles",
+    "lead": "Create accounts for your staff and control what each role can access.",
+    "add": "Add employee",
+    "formTitle": "New employee account",
+    "formSubtitle": "The employee signs in with this email or phone and password.",
+    "name": "Full name",
+    "role": "Role",
+    "email": "Email",
+    "emailOptional": "Email (optional if phone provided)",
+    "phone": "Phone",
+    "password": "Temporary password",
+    "create": "Create account",
+    "listTitle": "Team members",
+    "listSubtitle": "Manage roles, activation and passwords",
+    "contact": "Contact",
+    "status": "Status",
+    "actions": "Actions",
+    "active": "Active",
+    "inactive": "Inactive",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "resetPassword": "Reset password",
+    "newPasswordPrompt": "Enter a new password for {{name}} (min 8 characters):",
+    "passwordReset": "Password updated.",
+    "delete": "Delete employee",
+    "deleteConfirm": "Permanently delete the account for {{name}}? They will no longer be able to sign in.",
+    "empty": "No employees yet. Add your first team member to get started.",
+    "created": "Employee account created.",
+    "updated": "Employee updated.",
+    "deleted": "Employee deleted.",
+    "errLoad": "Could not load employees.",
+    "errCreate": "Could not create the employee account.",
+    "errUpdate": "Could not update the employee.",
+    "errDelete": "Could not delete the employee."
   }
 }

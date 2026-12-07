@@ -314,3 +314,41 @@ export function sendAIMessage(token, message) {
     body: { message },
   });
 }
+
+// ---------------------------------------------------------------
+// Employee management (owner only)
+// ---------------------------------------------------------------
+export function getEmployees(token) {
+  return apiRequest('/employees', { token });
+}
+
+export function createEmployee(token, employee) {
+  return apiRequest('/employees', {
+    method: 'POST',
+    token,
+    body: employee,
+  });
+}
+
+export function updateEmployee(token, employeeId, changes) {
+  return apiRequest(`/employees/${employeeId}`, {
+    method: 'PATCH',
+    token,
+    body: changes,
+  });
+}
+
+export function deleteEmployee(token, employeeId) {
+  return apiRequest(`/employees/${employeeId}`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
+export function resetEmployeePassword(token, employeeId, password) {
+  return apiRequest(`/employees/${employeeId}/reset-password`, {
+    method: 'POST',
+    token,
+    body: { password },
+  });
+}

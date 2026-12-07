@@ -400,8 +400,8 @@ async function handleUserMessage(message, tenantId) {
         answer =
           `Your ${matchedCategory.category} expense report:\n\n` +
           periodText +
-          `Total spent on ${matchedCategory.category}:\u0020${formatETB(matchedCategory.amountETB)}\n` +
-          `Number\u0020of expenses: ${matchedCategory.count}`;
+          `Total spent on ${matchedCategory.category}: ${formatETB(matchedCategory.amountETB)}\n` +
+          `Number of expenses: ${matchedCategory.count}`;
       } else {
         const categories = data.expensesByCategory
           .map(
@@ -413,7 +413,7 @@ async function handleUserMessage(message, tenantId) {
         answer =
           `Your expense report:\n\n` +
           periodText +
-          `Total expenses: ${formatETB(data.totalExpensesETB).replace(" ETB", "\u0020ETB")}\n` +
+          `Total expenses: ${formatETB(data.totalExpensesETB)}\n` +
           `Number of expenses: ${data.expenseCount}\n\n` +
           `Expenses by category:\n${categories || "No expenses recorded."}`;
       }

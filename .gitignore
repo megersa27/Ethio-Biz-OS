@@ -27,4 +27,13 @@ Thumbs.db
 
 # Temporary files
 *.tmp
-*.temp*.swp
+*.temp
+*.swp
+
+# Manual backup copies — use git history instead
+*.bak
+*.backup
+
+# Python virtual environment (not used by the apps)
+.venv/
+venv/

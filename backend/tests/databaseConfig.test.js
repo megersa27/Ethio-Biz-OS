@@ -1,9 +1,14 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
 
-const { getMongoUri } = require('../src/config/database');
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const mongoose = require("mongoose");
 
-test('getMongoUri falls back to the local development database when no env value is supplied', () => {
+const connectDB = require("../src/config/database");
+const { getMongoUri } = require("../src/config/database");
+
+const DEFAULT_URI = "mongodb://127.0.0.1:27017/ethioBiz";
+
+test("getMongoUri falls back to the local development database when no env value is supplied", () => {
   const previousMongoUri = process.env.MONGODB_URI;
   const previousMongoUriAlt = process.env.MONGO_URI;
 
@@ -11,10 +16,7 @@ test('getMongoUri falls back to the local development database when no env value
   delete process.env.MONGO_URI;
 
   try {
-    assert.equal(
-      getMongoUri(),
-      'mongodb://127.0.0.1:27017/ethioBiz?replicaSet=rs0'
-    );
+    assert.equal(getMongoUri(), DEFAULT_URI);
   } finally {
     if (previousMongoUri === undefined) {
       delete process.env.MONGODB_URI;
@@ -30,22 +32,42 @@ test('getMongoUri falls back to the local development database when no env value
   }
 });
 
-test('connectDB falls back to the local database when a configured MongoDB URI is unreachable', async () => {
+test("connectDB falls back to the local database when a configured MongoDB URI is unreachable", async () => {
   const previousMongoUri = process.env.MONGODB_URI;
   const previousMongoUriAlt = process.env.MONGO_URI;
-  const connectDB = require('../src/config/database');
+  const originalConnect = mongoose.connect;
+  const originalDisconnect = mongoose.disconnect;
 
-  process.env.MONGODB_URI = 'mongodb://127.0.0.1:65535/ethioBiz';
+  const configuredUri = "mongodb://127.0.0.1:65535/ethioBiz";
+  const attemptedUris = [];
+
+  process.env.MONGODB_URI = configuredUri;
   delete process.env.MONGO_URI;
 
-  try {
-    const { getMongoUri } = require('../src/config/database');
+  mongoose.disconnect = async () => {};
+  mongoose.connect = async (uri) => {
+    attemptedUris.push(uri);
 
-    assert.equal(getMongoUri(), 'mongodb://127.0.0.1:65535/ethioBiz');
+    if (uri === configuredUri) {
+      throw new Error("Simulated unreachable MongoDB server");
+    }
+
+    return {};
+  };
+
+  try {
+    assert.equal(getMongoUri(), configuredUri);
 
     await connectDB();
-    assert.ok(true);
+
+    assert.deepEqual(attemptedUris, [
+      configuredUri,
+      DEFAULT_URI,
+    ]);
   } finally {
+    mongoose.connect = originalConnect;
+    mongoose.disconnect = originalDisconnect;
+
     if (previousMongoUri === undefined) {
       delete process.env.MONGODB_URI;
     } else {

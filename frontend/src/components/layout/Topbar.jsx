@@ -22,6 +22,8 @@ export default function Topbar({
   onNavigate,
   userName,
   businessName,
+  userRole = '',
+  showSettings = true,
   onSettings,
   onLogout,
   userPhoto = '',
@@ -228,20 +230,25 @@ export default function Topbar({
                 </span>
                 <span className="profile-popover-copy">
                   <strong>{userName || fallbackName}</strong>
-                  <small>{businessName || t('topbar.myBusiness')}</small>
+                  <small>
+                    {businessName || t('topbar.myBusiness')}
+                    {userRole ? ` · ${t(`roles.${userRole}`, { defaultValue: userRole })}` : ''}
+                  </small>
                 </span>
               </div>
 
-              <button
-                type="button"
-                className="profile-menu-item"
-                onClick={() => {
-                  onSettings?.();
-                  setProfileOpen(false);
-                }}
-              >
-                <Settings size={17} /> Edit profile
-              </button>
+              {showSettings && (
+                <button
+                  type="button"
+                  className="profile-menu-item"
+                  onClick={() => {
+                    onSettings?.();
+                    setProfileOpen(false);
+                  }}
+                >
+                  <Settings size={17} /> Edit profile
+                </button>
+              )}
 
               <button
                 type="button"

@@ -236,14 +236,14 @@ test("settings profiles are secure, update correctly, and remain tenant-scoped",
 
   assert.equal(noLoginIdentifier.status, 400);
 
-  // Create a staff account to check owner-only business editing.
+  // Create a non-owner employee to check owner-only business editing.
   const staffPassword = "Settings-Staff-2026!";
   const staff = await User.create({
     businessId: businessAId,
     name: "Settings Staff",
     email: `settings-staff-${uniqueId}@example.com`,
     passwordHash: await hashPassword(staffPassword),
-    role: "STAFF",
+    role: "MANAGER",
   });
 
   userIds.push(staff._id.toString());

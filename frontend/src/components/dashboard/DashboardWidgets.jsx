@@ -76,6 +76,8 @@ function getDateRange(period, now) {
   if (period === 'This week') {
     const mondayOffset = (now.getDay() + 6) % 7;
     start.setDate(start.getDate() - mondayOffset);
+  } else if (period === 'This month') {
+    start = new Date(now.getFullYear(), now.getMonth(), 1);
   } else if (period === 'This year') {
     start = new Date(now.getFullYear(), 0, 1);
   }
@@ -106,6 +108,21 @@ function createChartBuckets(period, now) {
       salesMinor: 0,
       expensesMinor: 0,
     }));
+  }
+
+  // This month: one bucket per day so far this month.
+  if (period === 'This month') {
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    return Array.from({ length: today.getDate() }, (_, index) => {
+      const day = new Date(now.getFullYear(), now.getMonth(), index + 1);
+      return {
+        key: localDateKey(day),
+        label: String(index + 1),
+        salesMinor: 0,
+        expensesMinor: 0,
+      };
+    });
   }
 
   const mondayOffset = (now.getDay() + 6) % 7;
@@ -298,6 +315,8 @@ function SalesChart({ period, setPeriod, token, refreshKey = 0 }) {
   const periodLabel =
     period === 'Today'
       ? t('dashboard.periodToday')
+      : period === 'This month'
+      ? t('dashboard.periodMonth')
       : period === 'This year'
       ? t('dashboard.periodYear')
       : t('dashboard.periodWeek');
@@ -318,6 +337,7 @@ function SalesChart({ period, setPeriod, token, refreshKey = 0 }) {
         >
           <option value="This week">{t('dashboard.periodWeek')}</option>
           <option value="Today">{t('dashboard.periodToday')}</option>
+          <option value="This month">{t('dashboard.periodMonth')}</option>
           <option value="This year">{t('dashboard.periodYear')}</option>
         </select>
       </div>

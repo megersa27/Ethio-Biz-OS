@@ -309,7 +309,6 @@ async function loginUser(input = {}) {
       throw error;
     }
   } catch (error) {
-    console.error("Login failed:", error.message);
     throw error;
   }
 }
