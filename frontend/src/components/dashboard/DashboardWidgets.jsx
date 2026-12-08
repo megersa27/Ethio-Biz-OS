@@ -17,8 +17,10 @@ import {
 } from 'recharts';
 import { formatETB, formatMinor } from '../../utils/currency.js';
 import { getSales, getExpenses } from '../../services/api.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { hasPermission } from '../../utils/permissions.js';
 
-function StatCard({ label, value, change, note, icon: Icon, color, direction = 'up' }) {
+function StatCard({ label, value, change, note, icon: Icon, color, direction = 'up', loading = false }) {
   const TrendIcon = direction === 'up' ? ArrowUpRight : ArrowDownRight;
   const tone = color || 'green';
 
@@ -28,7 +30,9 @@ function StatCard({ label, value, change, note, icon: Icon, color, direction = '
         <span className="stat-label">{label}</span>
         <span className={`stat-icon ${color || ''}`}><Icon size={19} /></span>
       </div>
-      <div className="stat-value">{value}</div>
+      <div className="stat-value">
+        {loading ? <span className="skeleton skeleton-stat" aria-label={label} /> : value}
+      </div>
       <div className="stat-footer">
         {change ? (
           <span className={direction === 'up' ? 'trend-up' : 'trend-down'}>
@@ -217,6 +221,11 @@ function writeChartCache(period, value) {
 
 function SalesChart({ period, setPeriod, token, refreshKey = 0 }) {
   const { t } = useTranslation();
+  const { auth } = useAuth();
+  const userRole = auth?.user?.role || '';
+  // Only roles with expenses:read may fetch the expense series at all;
+  // cashiers are denied by the backend, which used to kill the whole chart.
+  const canReadExpenses = hasPermission(userRole, 'expenses:read');
   const [chartData, setChartData] = useState(() => readChartCache('This week')?.data || []);
   const [periodSalesMinor, setPeriodSalesMinor] = useState(() => readChartCache('This week')?.salesMinor || 0);
   const [periodExpensesMinor, setPeriodExpensesMinor] = useState(() => readChartCache('This week')?.expensesMinor || 0);
@@ -246,10 +255,27 @@ function SalesChart({ period, setPeriod, token, refreshKey = 0 }) {
         const now = new Date();
         const filters = getDateRange(period, now);
 
-        const [salesRows, expenseRows] = await Promise.all([
+        // Fetch sales and expenses independently so that a failure or a
+        // permission gap on one series never blanks the whole chart.
+        const [salesOutcome, expensesOutcome] = await Promise.allSettled([
           fetchAllReportRows(getSales, token, filters, 'sales'),
-          fetchAllReportRows(getExpenses, token, filters, 'expenses'),
+          canReadExpenses
+            ? fetchAllReportRows(getExpenses, token, filters, 'expenses')
+            : Promise.resolve([]),
         ]);
+
+        const salesRows =
+          salesOutcome.status === 'fulfilled' ? salesOutcome.value : [];
+        const expenseRows =
+          expensesOutcome.status === 'fulfilled' ? expensesOutcome.value : [];
+
+        // If both series failed, surface the real error instead of a blank chart.
+        if (
+          salesOutcome.status === 'rejected' &&
+          expensesOutcome.status === 'rejected'
+        ) {
+          throw salesOutcome.reason;
+        }
 
         if (cancelled) return;
 
@@ -310,7 +336,7 @@ function SalesChart({ period, setPeriod, token, refreshKey = 0 }) {
     }
 
     return () => { cancelled = true; };
-  }, [period, token, refreshKey]);
+  }, [period, token, refreshKey, canReadExpenses]);
 
   const periodLabel =
     period === 'Today'
@@ -354,7 +380,7 @@ function SalesChart({ period, setPeriod, token, refreshKey = 0 }) {
 
       <div className="chart-wrap">
         {loading ? (
-          <p className="chart-message">{t('chart.loadingMsg')}</p>
+          <div className="skeleton skeleton-chart" aria-label={t('chart.loadingMsg')} />
         ) : error ? (
           <p className="chart-message chart-message-error">{error}</p>
         ) : !hasRecords ? (
@@ -443,7 +469,15 @@ function StockAlerts({ items, setActivePage, loading }) {
       </div>
 
       <div className="stock-list">
-        {items.map((item) => (
+        {loading && (
+          <>
+            <div className="skeleton skeleton-row"><span className="skeleton skeleton-cell" /></div>
+            <div className="skeleton skeleton-row"><span className="skeleton skeleton-cell" /></div>
+            <div className="skeleton skeleton-row"><span className="skeleton skeleton-cell" /></div>
+          </>
+        )}
+
+        {!loading && items.map((item) => (
           <div className="stock-item" key={item.id}>
             <div className="stock-avatar"><Package size={18} /></div>
             <div className="stock-info">
@@ -525,7 +559,13 @@ function RecentSales({ sales, search = '', setActivePage, loading }) {
             </tr>
           </thead>
           <tbody>
-            {filteredSales.map((sale) => (
+            {loading ? (
+              <>
+                <tr><td colSpan="5"><span className="skeleton skeleton-cell" style={{ width: '55%', display: 'inline-block' }} /></td></tr>
+                <tr><td colSpan="5"><span className="skeleton skeleton-cell" style={{ width: '75%', display: 'inline-block' }} /></td></tr>
+                <tr><td colSpan="5"><span className="skeleton skeleton-cell" style={{ width: '45%', display: 'inline-block' }} /></td></tr>
+              </>
+            ) : filteredSales.map((sale) => (
               <tr key={sale.id}>
                 <td><span className="table-primary">{sale.id}</span></td>
                 <td>{sale.customer}</td>
@@ -539,7 +579,7 @@ function RecentSales({ sales, search = '', setActivePage, loading }) {
               </tr>
             ))}
 
-            {filteredSales.length === 0 && (
+            {!loading && filteredSales.length === 0 && (
               <tr>
                 <td colSpan="5" className="empty-state">
                   {loading

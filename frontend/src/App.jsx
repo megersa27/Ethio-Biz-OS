@@ -190,18 +190,13 @@ export default function App() {
           ])
         );
 
-        const fallbackSales = salesResult.sales || [];
-        const fallbackTotalSalesMinor = fallbackSales.reduce(
-          (sum, sale) => sum + Number(sale.totalAmountMinor || 0),
-          0
-        );
-
+        // The stat cards must reflect the selected period exactly. Earlier
+        // code substituted the total of the 5 most recent sales (from any
+        // date) whenever the period total was 0, which showed old sales
+        // revenue on days with no sales. The summary value is used as-is.
         const normalizedSummary = {
           ...summary,
-          totalSalesMinor:
-            Number(summary.totalSalesMinor ?? 0) > 0
-              ? Number(summary.totalSalesMinor)
-              : fallbackTotalSalesMinor,
+          totalSalesMinor: Number(summary.totalSalesMinor ?? 0),
           totalExpensesMinor: Number(summary.totalExpensesMinor ?? 0),
           netProfitMinor: Number(summary.netProfitMinor ?? 0),
           outstandingCreditMinor: Number(summary.outstandingCreditMinor ?? 0),
@@ -367,18 +362,16 @@ export default function App() {
               <div className="stats-grid">
                 <StatCard
                   label={salesLabel}
-                  value={dashboardLoading && !dashboardSummary
-                    ? t('common.loading')
-                    : formatMinor(dashboardSummary?.totalSalesMinor ?? 0)}
+                  loading={dashboardLoading && !dashboardSummary}
+                  value={formatMinor(dashboardSummary?.totalSalesMinor ?? 0)}
                   change=""
                   note={t('dashboard.fromRecords')}
                   icon={Wallet}
                 />
                 <StatCard
                   label={expensesLabel}
-                  value={dashboardLoading && !dashboardSummary
-                    ? t('common.loading')
-                    : formatMinor(dashboardSummary?.totalExpensesMinor ?? 0)}
+                  loading={dashboardLoading && !dashboardSummary}
+                  value={formatMinor(dashboardSummary?.totalExpensesMinor ?? 0)}
                   change=""
                   note={t('dashboard.fromRecords')}
                   icon={CreditCard}
@@ -386,9 +379,8 @@ export default function App() {
                 />
                 <StatCard
                   label={profitLabel}
-                  value={dashboardLoading && !dashboardSummary
-                    ? t('common.loading')
-                    : formatMinor(dashboardSummary?.netProfitMinor ?? 0)}
+                  loading={dashboardLoading && !dashboardSummary}
+                  value={formatMinor(dashboardSummary?.netProfitMinor ?? 0)}
                   change=""
                   note={t('dashboard.profitNote')}
                   icon={TrendingUp}
@@ -396,9 +388,8 @@ export default function App() {
                 />
                 <StatCard
                   label={t('dashboard.creditOutstanding')}
-                  value={dashboardLoading && !dashboardSummary
-                    ? t('common.loading')
-                    : formatMinor(dashboardSummary?.outstandingCreditMinor ?? 0)}
+                  loading={dashboardLoading && !dashboardSummary}
+                  value={formatMinor(dashboardSummary?.outstandingCreditMinor ?? 0)}
                   change=""
                   note={t('dashboard.outstandingSalesNote', { count: dashboardSummary?.outstandingSaleCount ?? 0 })}
                   icon={Users}

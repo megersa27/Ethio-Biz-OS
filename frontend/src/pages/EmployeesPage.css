@@ -73,3 +73,32 @@
   padding: 6px 8px;
   font-size: 12px;
 }
+
+/* Password field with visibility toggle, matching the auth page. */
+.employee-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.employee-password-wrap .input-control {
+  padding-right: 40px;
+}
+
+.employee-password-toggle {
+  position: absolute;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--muted, #647169);
+  border-radius: 8px;
+}
+
+.employee-password-toggle:hover {
+  color: var(--green, #176b4d);
+  background: var(--green-light, #e7f4ed);
+}

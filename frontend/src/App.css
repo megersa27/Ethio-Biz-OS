@@ -615,13 +615,18 @@
 }
 
 .select-control {
-  max-width: 135px;
   padding: 8px 10px;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
-  font-size: 10px;
+  font-size: 12px;
+  min-height: 36px;
+}
+
+/* The chart period picker stays compact; other selects size naturally. */
+.chart-panel .select-control {
+  max-width: 150px;
 }
 
 .chart-wrap {
@@ -1695,4 +1700,312 @@ textarea:focus {
 ::selection {
   background: var(--green-light);
   color: var(--green-strong);
+}
+
+/* =====================================================================
+   DESIGN SYSTEM REFRESH — applies to every module, light and dark.
+   Appended last so these rules win on equal specificity.
+   ===================================================================== */
+
+/* --- Unified form controls ------------------------------------------ */
+.input-control,
+.textarea-control {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  font-size: 13.5px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.textarea-control {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.input-control:hover,
+.textarea-control:hover {
+  border-color: var(--muted-soft);
+}
+
+.input-control:focus,
+.textarea-control:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(105, 224, 163, 0.25);
+}
+
+:root[data-theme='dark'] .input-control,
+:root[data-theme='dark'] .textarea-control {
+  background: var(--surface-raised);
+}
+
+/* --- Buttons: consistent touch targets and feedback ---------------- */
+.primary-button,
+.secondary-button,
+.text-link,
+button.nav-item,
+button.icon-button {
+  min-height: 40px;
+}
+
+.primary-button,
+.secondary-button {
+  gap: 8px;
+  font-weight: 650;
+  border-radius: 11px;
+}
+
+.primary-button:active:not(:disabled),
+.secondary-button:active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
+}
+
+/* --- Data tables: sticky headers, zebra rows, keyboard focus --------- */
+.table-scroll {
+  -webkit-overflow-scrolling: touch;
+}
+
+.data-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface-raised);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.data-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--surface-raised) 55%, transparent);
+}
+
+.data-table tbody tr:hover {
+  background: color-mix(in srgb, var(--green-light) 55%, transparent);
+}
+
+.data-table tbody tr:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+
+/* --- Skeleton loading states ---------------------------------------- */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--surface-raised);
+  min-height: 14px;
+}
+
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--muted-soft) 30%, transparent),
+    transparent
+  );
+  animation: ethio-shimmer 1.4s infinite;
+}
+
+.skeleton-row {
+  display: grid;
+  grid-template-columns: 1.1fr 1.4fr 0.9fr 0.7fr;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 12px;
+}
+
+.skeleton-cell {
+  height: 13px;
+}
+
+.skeleton-chart {
+  height: 100%;
+  min-height: 180px;
+  border-radius: 12px;
+}
+
+.skeleton-stat {
+  width: 90px;
+  height: 26px;
+  margin-top: 2px;
+}
+
+@keyframes ethio-shimmer {
+  100% { transform: translateX(100%); }
+}
+
+/* --- Empty states: friendly and consistent -------------------------- */
+.empty-state {
+  display: table-cell;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.panel .empty-state {
+  display: block;
+  padding: 42px 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.empty-state svg {
+  opacity: 0.5;
+  margin-bottom: 4px;
+}
+
+/* --- Notices / inline messages -------------------------------------- */
+.employees-notice,
+.employees-error {
+  box-shadow: 0 6px 18px var(--shadow-soft);
+}
+
+/* --- Motion and accessibility ---------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* --- Stat cards: subtle affordance ---------------------------------- */
+.stat-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 36px var(--shadow-soft);
+}
+
+/* --- Panels: consistent inner spacing ------------------------------- */
+.panel-header + *:not(.chart-summary) {
+  margin-top: 4px;
+}
+
+/* =====================================================================
+   UI/UX PASS 2 — headings, navigation, print, mobile.
+   ===================================================================== */
+
+/* --- Consistent heading scale across every module ------------------- */
+h1 {
+  font-size: 1.55rem;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  margin-bottom: 4px;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--green);
+  margin-bottom: 6px;
+}
+
+.page-heading > div > p:not(.eyebrow) {
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+/* --- Sidebar: active item accent + mobile polish --------------------- */
+.nav-item {
+  position: relative;
+  border-radius: 10px;
+}
+
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 20%;
+  height: 60%;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--green);
+}
+
+.sidebar-overlay {
+  backdrop-filter: blur(3px);
+  background: rgba(10, 20, 16, 0.45);
+}
+
+/* --- Dashboard exports: print only the content --------------------- */
+@media print {
+  .sidebar,
+  .topbar,
+  .sidebar-overlay,
+  .ai-fab,
+  .heading-actions,
+  .chart-legend,
+  .panel-footer,
+  .table-bottom {
+    display: none !important;
+  }
+
+  .app-shell,
+  .main-area,
+  .content {
+    display: block;
+    background: #fff;
+    color: #000;
+  }
+
+  .panel,
+  .stat-card {
+    box-shadow: none;
+    border: 1px solid #ccc;
+    break-inside: avoid;
+  }
+
+  body {
+    background: #fff;
+  }
+}
+
+/* --- Mobile: roomier tap targets and tighter paddings --------------- */
+@media (max-width: 720px) {
+  .data-table th,
+  .data-table td {
+    padding: 11px 12px;
+    font-size: 12.5px;
+  }
+
+  .primary-button,
+  .secondary-button {
+    min-height: 44px;
+  }
+
+  h1 {
+    font-size: 1.3rem;
+  }
+}
+
+/* --- Smooth theme transition on surfaces ---------------------------- */
+.panel,
+.stat-card,
+.topbar,
+.sidebar,
+.data-table thead th,
+.input-control,
+.select-control,
+.textarea-control {
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }

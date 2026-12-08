@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyRound, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import {
   getEmployees,
   createEmployee,
@@ -30,6 +30,7 @@ export default function EmployeesPage({ token }) {
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   const loadEmployees = useCallback(async () => {
     setLoading(true);
@@ -163,8 +164,8 @@ export default function EmployeesPage({ token }) {
         </div>
       </div>
 
-      {notice && <div className="employees-notice">{notice}</div>}
-      {error && <div className="employees-error">{error}</div>}
+      {notice && <div className="employees-notice" role="status" aria-live="polite">{notice}</div>}
+      {error && <div className="employees-error" role="alert" aria-live="assertive">{error}</div>}
 
       {formOpen && (
         <form className="panel employees-form" onSubmit={handleSubmit}>
@@ -221,14 +222,24 @@ export default function EmployeesPage({ token }) {
 
             <label>
               <span>{t('employees.password')}</span>
-              <input
-                className="input-control"
-                type="password"
-                value={form.password}
-                onChange={(e) => updateForm('password', e.target.value)}
-                minLength={8}
-                required
-              />
+              <div className="employee-password-wrap">
+                <input
+                  className="input-control"
+                  type={showPassword ? 'text' : 'password'}
+                  value={form.password}
+                  onChange={(e) => updateForm('password', e.target.value)}
+                  minLength={8}
+                  required
+                />
+                <button
+                  type="button"
+                  className="employee-password-toggle"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
             </label>
           </div>
 
@@ -280,7 +291,15 @@ export default function EmployeesPage({ token }) {
               </tr>
             </thead>
             <tbody>
-              {employees.map((employee) => (
+              {loading && (
+                <>
+                  <tr><td colSpan="5"><span className="skeleton skeleton-cell" style={{ width: '60%', display: 'inline-block' }} /></td></tr>
+                  <tr><td colSpan="5"><span className="skeleton skeleton-cell" style={{ width: '45%', display: 'inline-block' }} /></td></tr>
+                  <tr><td colSpan="5"><span className="skeleton skeleton-cell" style={{ width: '70%', display: 'inline-block' }} /></td></tr>
+                </>
+              )}
+
+              {!loading && employees.map((employee) => (
                 <tr key={employee.id}>
                   <td><span className="table-primary">{employee.name}</span></td>
                   <td>
@@ -346,8 +365,7 @@ export default function EmployeesPage({ token }) {
                 </tr>
               ))}
 
-              {!loading && employees.length === 0 && (
-                <tr>
+              {!loading && employees.length === 0 && (                <tr>
                   <td colSpan="5" className="empty-state">
                     <ShieldCheck size={18} /> {t('employees.empty')}
                   </td>
