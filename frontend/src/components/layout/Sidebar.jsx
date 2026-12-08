@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, CircleHelp, Settings } from 'lucide-react';
+import { CircleHelp } from 'lucide-react';
 import logo from '../../assets/logo.png';
 
 function Sidebar({ navItems, activePage, setActivePage, isOpen, closeSidebar, lowStockCount = 0 }) {
@@ -48,20 +48,18 @@ function Sidebar({ navItems, activePage, setActivePage, isOpen, closeSidebar, lo
         </nav>
 
         <div className="sidebar-bottom">
-          <div className="help-card">
-            <div className="help-card-icon"><CircleHelp size={18} /></div>
-            <h3>{t('nav.needHand')}</h3>
-            <p>{t('nav.helpBody')}</p>
-            <button
-              className="help-link"
-              onClick={() => {
-                setActivePage('help');
-                closeSidebar();
-              }}
-            >
-              {t('nav.visitHelp')} <ArrowRight size={13} />
-            </button>
-          </div>
+          <button
+            type="button"
+            className="nav-item help-nav"
+            onClick={() => {
+              setActivePage('help');
+              closeSidebar();
+            }}
+            aria-label={t('nav.help')}
+          >
+            <CircleHelp size={18} strokeWidth={1.9} />
+            <span>{t('nav.help')}</span>
+          </button>
         </div>
       </aside>
     </>

@@ -50,12 +50,7 @@ export default function HelpPage({ onGoToDashboard, onOpenSettings }) {
 
   return (
     <section className="help-page">
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">{t('help.eyebrow')}</p>
-          <h1>{t('help.title')}</h1>
-          <p>{t('help.subtitle')}</p>
-        </div>
+      <div className="help-topbar-row">
         <button className="secondary-button" onClick={onGoToDashboard}>
           <ArrowRight size={15} /> {t('common.backToDashboard')}
         </button>

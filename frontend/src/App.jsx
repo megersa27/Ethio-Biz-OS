@@ -54,7 +54,6 @@ const navItems = [
   { key: 'customers', icon: Users },
   { key: 'expenses', icon: CreditCard },
   { key: 'reports', icon: ClipboardList },
-  { key: 'aiAssistant', icon: Bot },
   { key: 'employees', icon: UserCog },
 ];
 
@@ -470,6 +469,18 @@ export default function App() {
             <PlaceholderPage page={activePage} setActivePage={setActivePage} />
           )}
         </div>
+
+        {canAccessPage(userRole, 'aiAssistant') && activePage !== 'aiAssistant' && (
+          <button
+            type="button"
+            className="ai-fab"
+            onClick={() => setActivePage('aiAssistant')}
+            aria-label={t('nav.aiAssistant')}
+            title={t('nav.aiAssistant')}
+          >
+            <Bot size={22} />
+          </button>
+        )}
       </main>
     </div>
   );
