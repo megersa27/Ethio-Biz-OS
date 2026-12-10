@@ -31,15 +31,11 @@ import SettingsPage from './pages/SettingsPage.jsx';
 import HelpPage from './pages/HelpPage.jsx';
 import AIAssistantPage from './pages/AIAssistantPage.jsx';
 import EmployeesPage from './pages/EmployeesPage.jsx';
-import { StatCard, SalesChart, StockAlerts, RecentSales } from './components/dashboard/DashboardWidgets.jsx';
+import { StatCard, SalesChart, StockAlerts } from './components/dashboard/DashboardWidgets.jsx';
 import { formatMinor } from './utils/currency.js';
 import Sidebar from './components/layout/Sidebar.jsx';
 import Topbar from './components/layout/Topbar.jsx';
-import {
-  getDashboardSummary,
-  getRecentSales,
-  getCustomers,
-} from './services/api.js';
+import { getDashboardSummary } from './services/api.js';
 import { useAuth } from './context/AuthContext.jsx';
 import { canAccessPage } from './utils/permissions.js';
 
@@ -114,7 +110,6 @@ export default function App() {
     return sessionStorage.getItem('ethioBizDashboardPeriod') || 'This week';
   });
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [sales, setSales] = useState([]);
   const [dashboardSummary, setDashboardSummary] = useState(null);
   const [lowStockItems, setLowStockItems] = useState([]);
   const [dashboardLoading, setDashboardLoading] = useState(false);
@@ -171,24 +166,14 @@ export default function App() {
       setDashboardError('');
 
       try {
-        const [summaryResult, salesResult, customersResult] =
-          await Promise.all([
-            getDashboardSummary(token, getDashboardPeriodFilters(period)),
-            getRecentSales(token, 5),
-            getCustomers(token),
-          ]);
+        const summaryResult = await getDashboardSummary(
+          token,
+          getDashboardPeriodFilters(period)
+        );
 
         if (cancelled) return;
 
         const summary = summaryResult.report || summaryResult || {};
-        const customerRows = customersResult.customers || [];
-
-        const customerNames = new Map(
-          customerRows.map((customer) => [
-            String(customer._id || customer.id),
-            customer.name || t('sales.customerGeneric'),
-          ])
-        );
 
         // The stat cards must reflect the selected period exactly. Earlier
         // code substituted the total of the 5 most recent sales (from any
@@ -216,38 +201,6 @@ export default function App() {
               Number(item.stockQuantity) <=
               Number(item.minimumStockLevel ?? 0),
           }))
-        );
-
-        setSales(
-          (salesResult.sales || []).map((sale) => {
-            const paymentStatus = String(sale.paymentStatus || '').toUpperCase();
-
-            let status = 'Pending';
-            if (sale.saleStatus === 'CANCELLED') {
-              status = 'Cancelled';
-            } else if (paymentStatus === 'PAID') {
-              status = 'Paid';
-            } else if (Number(sale.paidAmountMinor || 0) > 0) {
-              status = 'Partial';
-            }
-
-            const rawCustomerId = sale.customerId?._id || sale.customerId;
-
-            return {
-              id: `SAL-${String(sale._id || sale.id).slice(-6).toUpperCase()}`,
-              customer: rawCustomerId
-                ? customerNames.get(String(rawCustomerId)) || t('sales.customerGeneric')
-                : t('sales.walkInCustomer'),
-              date: sale.createdAt
-                ? new Date(sale.createdAt).toLocaleString('en-ET', {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  })
-                : t('common.dateUnavailable'),
-              amountMinor: Number(sale.totalAmountMinor) || 0,
-              status,
-            };
-          })
         );
       } catch (error) {
         if (!cancelled) {
@@ -328,7 +281,6 @@ export default function App() {
           businessName={auth.business?.name}
           onSettings={() => setActivePage('settings')}
           onLogout={logout}
-          recentSales={sales}
           lowStockItems={lowStockItems}
           outstandingCreditMinor={dashboardSummary?.outstandingCreditMinor ?? 0}
           outstandingSaleCount={dashboardSummary?.outstandingSaleCount ?? 0}
@@ -410,12 +362,6 @@ export default function App() {
                   setActivePage={setActivePage}
                 />
               </div>
-
-              <RecentSales
-                sales={sales}
-                loading={dashboardLoading}
-                setActivePage={setActivePage}
-              />
 
               <div className="footer-note">
                 {t('dashboard.footer')}

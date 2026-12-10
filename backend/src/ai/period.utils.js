@@ -71,19 +71,37 @@ const MONTH_NAMES = {
   december: 12, dec: 12,
 };
 
+// Localized period labels.
+const PERIOD_LABELS = {
+  en: {
+    Today: "Today", Yesterday: "Yesterday", "This week": "This week",
+    "Last week": "Last week", "This month": "This month",
+    "Last month": "Last month", "This year": "This year",
+    "Last year": "Last year",
+  },
+  am: {
+    Today: "ዛሬ", Yesterday: "ትናንት", "This week": "የዚህ ሳምንት",
+    "Last week": "ያለፈው ሳምንት", "This month": "የዚህ ወር",
+    "Last month": "ያለፈው ወር", "This year": "የዚህ ዓመት",
+    "Last year": "ያለፈው ዓመት",
+  },
+  om: {
+    Today: "Har'a", Yesterday: "Kaleessa", "This week": "Torban kana",
+    "Last week": "Torban darbe", "This month": "Ji'a kana",
+    "Last month": "Ji'a darbe", "This year": "Waggaa kana",
+    "Last year": "Waggaa darbe",
+  },
+};
+
+function labelFor(key, lang) {
+  return (PERIOD_LABELS[lang] || PERIOD_LABELS.en)[key] || key;
+}
+
 /**
  * Detect common reporting periods from a natural-language message.
- *
- * Returns:
- * {
- *   startDate: "YYYY-MM-DD",
- *   endDate: "YYYY-MM-DD",
- *   label: "Human-readable label"
- * }
- *
- * Returns null when no period is detected.
+ * Understands English, Amharic and Afaan Oromoo keywords.
  */
-function detectPeriod(message, now = new Date()) {
+function detectPeriod(message, now = new Date(), lang = "en") {
   const text = message.toLowerCase().trim();
 
   const today = getEthiopianToday(now);
@@ -91,40 +109,52 @@ function detectPeriod(message, now = new Date()) {
   const currentMonth = Number(today.slice(5, 7));
 
   // ----------------------------------------------------------------
-  // Specific day keywords
+  // Specific day keywords (English, Amharic, Afaan Oromoo)
   // ----------------------------------------------------------------
 
-  if (/\btoday\b/.test(text)) {
-    return { startDate: today, endDate: today, label: "Today" };
+  if (/\btoday\b/.test(text) || /ዛሬ/.test(text) || /har['’]a/i.test(text)) {
+    return { startDate: today, endDate: today, label: labelFor("Today", lang) };
   }
 
-  if (/\byesterday\b/.test(text)) {
+  if (
+    /\byesterday\b/.test(text) ||
+    /ትናንት/.test(text) ||
+    /kaleessa/i.test(text)
+  ) {
     const yesterday = addDays(today, -1);
-    return { startDate: yesterday, endDate: yesterday, label: "Yesterday" };
+    return { startDate: yesterday, endDate: yesterday, label: labelFor("Yesterday", lang) };
   }
 
   // ----------------------------------------------------------------
-  // Week keywords
+  // Week keywords (all languages)
   // ----------------------------------------------------------------
 
-  if (/\bthis\s+week\b/.test(text)) {
+  if (
+    /\bthis\s+week\b/.test(text) ||
+    /የዚህ ሳምንት/.test(text) ||
+    /torban kana/i.test(text)
+  ) {
     const weekday = getWeekday(today);
     const daysSinceMonday = (weekday + 6) % 7;
     return {
       startDate: addDays(today, -daysSinceMonday),
       endDate: today,
-      label: "This week",
+      label: labelFor("This week", lang),
     };
   }
 
-  if (/\blast\s+week\b/.test(text)) {
+  if (
+    /\blast\s+week\b/.test(text) ||
+    /ያለፈው ሳምንት|ባለፈው ሳምንት/.test(text) ||
+    /torban darbe/i.test(text)
+  ) {
     const weekday = getWeekday(today);
     const daysSinceMonday = (weekday + 6) % 7;
     const end = addDays(today, -daysSinceMonday - 1);
     return {
       startDate: addDays(end, -6),
       endDate: end,
-      label: "Last week",
+      label: labelFor("Last week", lang),
     };
   }
 
@@ -137,10 +167,16 @@ function detectPeriod(message, now = new Date()) {
   if (rollingDaysMatch) {
     const n = Math.min(Number(rollingDaysMatch[1]), 3650);
     if (n >= 1) {
+      const label =
+        lang === "am"
+          ? `ያለፉት ${n} ቀናት`
+          : lang === "om"
+            ? `Guyyaa ${n} darban`
+            : `Last ${n} days`;
       return {
         startDate: addDays(today, -(n - 1)),
         endDate: today,
-        label: `Last ${n} days`,
+        label,
       };
     }
   }
@@ -149,22 +185,35 @@ function detectPeriod(message, now = new Date()) {
   // Month keywords
   // ----------------------------------------------------------------
 
+  // ----------------------------------------------------------------
+  // Month keywords (all languages)
+  // ----------------------------------------------------------------
+
   // "this month" or a "monthly" question — first day through today.
-  if (/\bthis\s+month\b/.test(text) || /\bmonthly\b/.test(text)) {
+  if (
+    /\bthis\s+month\b/.test(text) ||
+    /\bmonthly\b/.test(text) ||
+    /የዚህ ወር/.test(text) ||
+    /ji['’]a kanaa?/i.test(text)
+  ) {
     return {
       startDate: firstOfMonth(currentYear, currentMonth),
       endDate: today,
-      label: "This month",
+      label: labelFor("This month", lang),
     };
   }
 
   // "last month" — the entire previous calendar month.
-  if (/\blast\s+month\b/.test(text)) {
+  if (
+    /\blast\s+month\b/.test(text) ||
+    /ያለፈው ወር|ባለፈው ወር/.test(text) ||
+    /ji['’]a darbee?/i.test(text)
+  ) {
     const { year, month } = subtractMonths(today, 1);
     return {
       startDate: firstOfMonth(year, month),
       endDate: lastOfMonth(year, month),
-      label: "Last month",
+      label: labelFor("Last month", lang),
     };
   }
 
@@ -174,10 +223,16 @@ function detectPeriod(message, now = new Date()) {
     const n = Math.min(Number(rollingMonthsMatch[1]), 120);
     if (n >= 1) {
       const { year, month } = subtractMonths(today, n - 1);
+      const label =
+        lang === "am"
+          ? `ያለፉት ${n} ወራት`
+          : lang === "om"
+            ? `Ji['’]o ${n} darban`
+            : `Last ${n} months`;
       return {
         startDate: firstOfMonth(year, month),
         endDate: today,
-        label: `Last ${n} months`,
+        label,
       };
     }
   }
@@ -260,23 +315,31 @@ function detectPeriod(message, now = new Date()) {
   }
 
   // ----------------------------------------------------------------
-  // Year keywords
+  // Year keywords (all languages)
   // ----------------------------------------------------------------
 
-  if (/\bthis\s+year\b/.test(text)) {
+  if (
+    /\bthis\s+year\b/.test(text) ||
+    /የዚህ ዓመት/.test(text) ||
+    /waggaa kana/i.test(text)
+  ) {
     return {
       startDate: firstOfMonth(currentYear, 1),
       endDate: today,
-      label: `${currentYear}`,
+      label: labelFor("This year", lang),
     };
   }
 
-  if (/\blast\s+year\b/.test(text)) {
+  if (
+    /\blast\s+year\b/.test(text) ||
+    /ያለፈው ዓመት|ባለፈው ዓመት/.test(text) ||
+    /waggaa darbe/i.test(text)
+  ) {
     const y = currentYear - 1;
     return {
       startDate: firstOfMonth(y, 1),
       endDate: lastOfMonth(y, 12),
-      label: `${y}`,
+      label: labelFor("Last year", lang),
     };
   }
 
