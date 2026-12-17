@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 const Product = require("../models/Product");
 
@@ -27,6 +26,52 @@ function validatePrice(value, fieldName) {
   }
 }
 
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function normalizeProductName(name) {
+  return String(name || "").trim().replace(/\s+/g, " ");
+}
+
+async function findActiveProductByName(tenantId, name, excludeProductId) {
+  const normalized = normalizeProductName(name);
+
+  if (!normalized) {
+    return null;
+  }
+
+  const query = {
+    businessId: tenantId,
+    isActive: true,
+    name: {
+      $regex: `^${escapeRegex(normalized)}$`,
+      $options: "i",
+    },
+  };
+
+  if (excludeProductId) {
+    query._id = { $ne: excludeProductId };
+  }
+
+  return Product.findOne(query);
+}
+
+async function assertProductNameAvailable(tenantId, name, excludeProductId) {
+  const existing = await findActiveProductByName(
+    tenantId,
+    name,
+    excludeProductId
+  );
+
+  if (existing) {
+    throw createError(
+      "A product with this name already exists",
+      409
+    );
+  }
+}
+
 // Create a product for the authenticated business only.
 async function createProduct(tenantId, input = {}) {
   validateTenantId(tenantId);
@@ -39,11 +84,13 @@ async function createProduct(tenantId, input = {}) {
     throw createError("Product name is required", 400);
   }
 
-  const name = input.name.trim();
+  const name = normalizeProductName(input.name);
 
   if (name.length > 150) {
     throw createError("Product name cannot exceed 150 characters", 400);
   }
+
+  await assertProductNameAvailable(tenantId, name);
 
   validatePrice(input.costPriceMinor, "Cost price");
   validatePrice(input.sellingPriceMinor, "Selling price");
@@ -75,7 +122,47 @@ async function createProduct(tenantId, input = {}) {
   }
 
   const category = input.category ?? "General";
-  const unit = input.unit ?? "piece";
+  const unit = normalizeProductName(input.unit ?? "piece");
+
+  if (!unit) {
+    throw createError("Unit is required", 400);
+  }
+
+  if (unit.length > 50) {
+    throw createError("Unit cannot exceed 50 characters", 400);
+  }
+
+  const units = Array.isArray(input.units) ? input.units : [];
+  const normalizedUnits = units.map((variant) => {
+    if (!variant || typeof variant !== "object") {
+      throw createError("Each unit variant must be a valid object", 400);
+    }
+
+    const name = normalizeProductName(variant.name);
+    if (!name || name.length > 50) {
+      throw createError("Unit variant name must be between 1 and 50 characters", 400);
+    }
+
+    const baseQuantity = Number(variant.baseQuantity);
+    if (!Number.isFinite(baseQuantity) || baseQuantity <= 0) {
+      throw createError("Unit variant base quantity must be greater than zero", 400);
+    }
+
+    validatePrice(variant.costPriceMinor, "Unit variant cost price");
+    validatePrice(variant.sellingPriceMinor, "Unit variant selling price");
+
+    return {
+      name,
+      baseQuantity,
+      costPriceMinor: variant.costPriceMinor,
+      sellingPriceMinor: variant.sellingPriceMinor,
+    };
+  });
+
+  const names = normalizedUnits.map((variant) => variant.name.toLowerCase());
+  if (names.includes(unit.toLowerCase()) || new Set(names).size !== names.length) {
+    throw createError("Each unit name must be unique", 400);
+  }
 
   // Explicitly select allowed fields.
   // Never accept businessId from the client.
@@ -88,6 +175,7 @@ async function createProduct(tenantId, input = {}) {
     sellingPriceMinor: input.sellingPriceMinor,
     stockQuantity,
     minimumStockLevel,
+    units: normalizedUnits,
   });
 
   return product;
@@ -100,7 +188,7 @@ async function listProducts(tenantId) {
   return Product.find({
     businessId: tenantId,
     isActive: true,
-  }).sort({ createdAt: -1 });
+  }).sort({ updatedAt: -1, createdAt: -1 });
 }
 
 // Find a particular product inside this business only.
@@ -146,12 +234,13 @@ async function updateProduct(tenantId, productId, input = {}) {
     "costPriceMinor",
     "sellingPriceMinor",
     "minimumStockLevel",
+    "unit",
+    "units",
   ];
 
   const protectedFields = [
     "businessId",
     "stockQuantity",
-    "unit",
     "isActive",
     "_id",
     "createdAt",
@@ -196,7 +285,7 @@ async function updateProduct(tenantId, productId, input = {}) {
       throw createError("Product name is required", 400);
     }
 
-    const name = input.name.trim();
+    const name = normalizeProductName(input.name);
 
     if (name.length > 150) {
       throw createError(
@@ -204,6 +293,8 @@ async function updateProduct(tenantId, productId, input = {}) {
         400
       );
     }
+
+    await assertProductNameAvailable(tenantId, name, productId);
 
     updates.name = name;
   }
@@ -248,6 +339,67 @@ async function updateProduct(tenantId, productId, input = {}) {
     }
 
     updates.minimumStockLevel = input.minimumStockLevel;
+  }
+
+  if (Object.hasOwn(input, "unit")) {
+    if (typeof input.unit !== "string") {
+      throw createError("Unit must be a string", 400);
+    }
+
+    const unit = normalizeProductName(input.unit);
+
+    if (!unit) {
+      throw createError("Unit is required", 400);
+    }
+
+    if (unit.length > 50) {
+      throw createError("Unit cannot exceed 50 characters", 400);
+    }
+
+    updates.unit = unit;
+  }
+
+  if (Object.hasOwn(input, "units")) {
+    if (!Array.isArray(input.units)) {
+      throw createError("Units must be an array", 400);
+    }
+
+    const normalizedUnits = input.units.map((variant) => {
+      if (!variant || typeof variant !== "object") {
+        throw createError("Each unit variant must be a valid object", 400);
+      }
+
+      const name = normalizeProductName(variant.name);
+      const baseQuantity = Number(variant.baseQuantity);
+
+      if (!name || name.length > 50) {
+        throw createError("Unit variant name must be between 1 and 50 characters", 400);
+      }
+      if (!Number.isFinite(baseQuantity) || baseQuantity <= 0) {
+        throw createError("Unit variant base quantity must be greater than zero", 400);
+      }
+
+      validatePrice(variant.costPriceMinor, "Unit variant cost price");
+      validatePrice(variant.sellingPriceMinor, "Unit variant selling price");
+
+      return {
+        name,
+        baseQuantity,
+        costPriceMinor: variant.costPriceMinor,
+        sellingPriceMinor: variant.sellingPriceMinor,
+      };
+    });
+
+    const baseUnit = typeof input.unit === "string"
+      ? normalizeProductName(input.unit)
+      : null;
+    const names = normalizedUnits.map((variant) => variant.name.toLowerCase());
+
+    if ((baseUnit && names.includes(baseUnit.toLowerCase())) || new Set(names).size !== names.length) {
+      throw createError("Each unit name must be unique", 400);
+    }
+
+    updates.units = normalizedUnits;
   }
 
   // The businessId in this query is essential for tenant isolation.

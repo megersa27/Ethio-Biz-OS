@@ -190,6 +190,7 @@ export default function SalesPage({ token, setActivePage }) {
   const [sales, setSales] = useState(() => readStoredJson(SALES_CACHE_KEY, []));
   const [todaySales, setTodaySales] = useState(() => readStoredJson(SALES_TODAY_CACHE_KEY, []));
   const [pagination, setPagination] = useState(null);
+  const [historyPage, setHistoryPage] = useState(1);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -201,7 +202,7 @@ export default function SalesPage({ token, setActivePage }) {
   useAutoDismissNotice(notice, setNotice);
 
   const [items, setItems] = useState([
-    { productId: '', productSearch: '', quantity: '' },
+    { productId: '', productSearch: '', unitName: '', newUnitName: '', referenceUnitName: '', referenceQuantity: '1', newUnitQuantity: '', quantity: '' },
   ]);
   const [openProductIndex, setOpenProductIndex] = useState(null);
   const [newCustomerOpen, setNewCustomerOpen] = useState(false);
@@ -255,7 +256,7 @@ export default function SalesPage({ token, setActivePage }) {
           await Promise.all([
             getProducts(token),
             getCustomers(token),
-            getSales(token, { page: 1, limit: 20 }),
+            getSales(token, { page: historyPage, limit: 20 }),
             loadTodaysSales(token),
           ]);
 
@@ -319,7 +320,7 @@ export default function SalesPage({ token, setActivePage }) {
     return () => {
       cancelled = true;
     };
-  }, [token, reloadKey, t]);
+  }, [token, reloadKey, historyPage, t]);
 
   const totalAmountMinor = useMemo(
     () =>
@@ -337,9 +338,10 @@ export default function SalesPage({ token, setActivePage }) {
           return sum;
         }
 
-        return sum + Math.round(
-          Number(product.sellingPriceMinor || 0) * quantity
-        );
+        const selectedUnit = (product.units || []).find((unit) => unit.name === item.unitName);
+        const sellingPriceMinor = selectedUnit?.sellingPriceMinor ?? product.sellingPriceMinor;
+
+        return sum + Math.round(Number(sellingPriceMinor || 0) * quantity);
       }, 0),
     [items, products]
   );
@@ -372,6 +374,23 @@ export default function SalesPage({ token, setActivePage }) {
     0
   );
 
+  function matchProductByName(name, excludeProductIds = []) {
+    const query = String(name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+
+    if (!query) return null;
+
+    const excluded = new Set(excludeProductIds.map((id) => String(id)));
+    const matches = products.filter((product) => {
+      if (excluded.has(String(product._id))) return false;
+      return String(product.name || '')
+        .trim()
+        .replace(/\s+/g, ' ')
+        .toLocaleLowerCase() === query;
+    });
+
+    return matches.length === 1 ? matches[0] : null;
+  }
+
   function updateItem(index, field, value) {
     setItems((current) =>
       current.map((item, itemIndex) =>
@@ -380,6 +399,27 @@ export default function SalesPage({ token, setActivePage }) {
           : item
       )
     );
+  }
+
+  function handleProductSearchChange(index, value) {
+    setItems((current) => {
+      const excluded = current
+        .filter((_, itemIndex) => itemIndex !== index)
+        .map((item) => item.productId)
+        .filter(Boolean);
+      const match = matchProductByName(value, excluded);
+
+      return current.map((item, itemIndex) =>
+        itemIndex === index
+          ? {
+              ...item,
+              productSearch: value,
+              productId: match ? String(match._id) : '',
+            }
+          : item
+      );
+    });
+    setOpenProductIndex(index);
   }
 
   function chooseProduct(index, product) {
@@ -391,6 +431,7 @@ export default function SalesPage({ token, setActivePage }) {
               productId: String(product._id),
               productSearch: product.name,
               quantity: '',
+              unitName: product.unit,
             }
           : item
       )
@@ -400,7 +441,7 @@ export default function SalesPage({ token, setActivePage }) {
   function addItem() {
     setItems((current) => [
       ...current,
-      { productId: '', productSearch: '', quantity: '' },
+      { productId: '', productSearch: '', unitName: '', newUnitName: '', referenceUnitName: '', referenceQuantity: '1', newUnitQuantity: '', quantity: '' },
     ]);
   }
 
@@ -412,13 +453,13 @@ export default function SalesPage({ token, setActivePage }) {
 
       return remaining.length
         ? remaining
-        : [{ productId: '', productSearch: '', quantity: '' }];
+        : [{ productId: '', productSearch: '', unitName: '', newUnitName: '', referenceUnitName: '', referenceQuantity: '1', newUnitQuantity: '', quantity: '' }];
     });
   }
 
   function resetSaleForm() {
     setItems([
-      { productId: '', productSearch: '', quantity: '' },
+      { productId: '', productSearch: '', unitName: '', newUnitName: '', referenceUnitName: '', referenceQuantity: '1', newUnitQuantity: '', quantity: '' },
     ]);
     setCustomerId('');
     setNewCustomerOpen(false);
@@ -508,12 +549,26 @@ export default function SalesPage({ token, setActivePage }) {
     setFormError('');
     setNotice('');
 
-    if (!items.length || items.some((item) => !item.productId)) {
+    const resolvedItems = items.map((item, index) => {
+      if (item.productId) return item;
+
+      const excluded = items
+        .filter((_, itemIndex) => itemIndex !== index)
+        .map((row) => row.productId)
+        .filter(Boolean);
+      const match = matchProductByName(item.productSearch, excluded);
+
+      return match
+        ? { ...item, productId: String(match._id) }
+        : item;
+    });
+
+    if (!resolvedItems.length || resolvedItems.some((item) => !item.productId)) {
       setFormError(t('sales.errSelectProducts'));
       return;
     }
 
-    const productIds = items.map((item) => item.productId);
+    const productIds = resolvedItems.map((item) => item.productId);
     if (new Set(productIds).size !== productIds.length) {
       setFormError(t('sales.errDuplicate'));
       return;
@@ -521,7 +576,7 @@ export default function SalesPage({ token, setActivePage }) {
 
     const requestedItems = [];
 
-    for (const item of items) {
+    for (const item of resolvedItems) {
       const product = products.find(
         (row) => String(row._id) === item.productId
       );
@@ -537,7 +592,12 @@ export default function SalesPage({ token, setActivePage }) {
         return;
       }
 
-      if (quantity > Number(product.stockQuantity || 0)) {
+      const selectedUnit = (product.units || []).find((unit) => unit.name === item.unitName);
+      const unitName = selectedUnit?.name || product.unit;
+      const baseQuantity = selectedUnit?.baseQuantity || 1;
+      const requiredBaseStock = quantity * baseQuantity;
+
+      if (requiredBaseStock > Number(product.stockQuantity || 0)) {
         setFormError(
           t('sales.errStock', { name: product.name, stock: product.stockQuantity })
         );
@@ -545,17 +605,18 @@ export default function SalesPage({ token, setActivePage }) {
       }
 
       if (
-        ['piece', 'box', 'pack'].includes(product.unit) &&
+        ['piece', 'box', 'pack'].includes(unitName) &&
         !Number.isInteger(quantity)
       ) {
         setFormError(
-          t('sales.errIntegerUnit', { name: product.name, unit: product.unit })
+          t('sales.errIntegerUnit', { name: product.name, unit: unitName })
         );
         return;
       }
 
       requestedItems.push({
         productId: item.productId,
+        unitName,
         quantity,
       });
     }
@@ -920,9 +981,7 @@ export default function SalesPage({ token, setActivePage }) {
                             }
                           }}
                           onChange={(event) => {
-                            updateItem(index, 'productSearch', event.target.value);
-                            updateItem(index, 'productId', '');
-                            setOpenProductIndex(index);
+                            handleProductSearchChange(index, event.target.value);
                           }}
                           placeholder={t('sales.selectProduct')}
                           autoComplete="off"
@@ -958,7 +1017,10 @@ export default function SalesPage({ token, setActivePage }) {
                       {selectedProduct && (
                         <span className="sales-field-help">
                           {t('sales.unitPrice', {
-                            price: formatMinor(selectedProduct.sellingPriceMinor),
+                            price: (() => {
+                              const selectedUnit = (selectedProduct.units || []).find((unit) => unit.name === (item.unitName || selectedProduct.unit));
+                              return formatMinor(selectedUnit?.sellingPriceMinor ?? selectedProduct.sellingPriceMinor);
+                            })(),
                           })}
                         </span>
                       )}
@@ -1030,6 +1092,109 @@ export default function SalesPage({ token, setActivePage }) {
                       >
                         <Trash2 size={17} />
                       </button>
+                    )}
+
+                    {selectedProduct && (
+                      <label className="sales-unit-field">
+                        Unit
+                        <select
+                          value={item.unitName || selectedProduct.unit}
+                          onChange={(event) => {
+                            updateItem(index, 'unitName', event.target.value);
+                            if (event.target.value !== 'other') {
+                              updateItem(index, 'newUnitName', '');
+                            }
+                          }}
+                          disabled={saving}
+                        >
+                          <option value={selectedProduct.unit}>{selectedProduct.unit}</option>
+                          {(selectedProduct.units || []).map((unit) => (
+                            <option key={unit.name} value={unit.name}>{unit.name}</option>
+                          ))}
+                          <option value="other">Other</option>
+                        </select>
+                      </label>
+                    )}
+
+                    {selectedProduct && item.unitName === 'other' && (
+                      <div className="sales-new-unit-fields">
+                        <div className="sales-new-unit-field">
+                          <label>
+                            New unit name
+                            <input
+                              type="text"
+                              value={item.newUnitName}
+                              onChange={(event) => updateItem(index, 'newUnitName', event.target.value)}
+                              placeholder="Example: malakia"
+                              maxLength={50}
+                              disabled={saving}
+                              required
+                            />
+                          </label>
+                        </div>
+
+                        <div className="sales-new-unit-field">
+                          <label>
+                            Relation unit
+                            <select
+                              value={item.referenceUnitName || selectedProduct.unit}
+                              onChange={(event) => updateItem(index, 'referenceUnitName', event.target.value)}
+                              disabled={saving}
+                            >
+                              <option value={selectedProduct.unit}>{selectedProduct.unit}</option>
+                              {(selectedProduct.units || []).map((unit) => (
+                                <option key={unit.name} value={unit.name}>{unit.name}</option>
+                              ))}
+                            </select>
+                          </label>
+                        </div>
+
+                        <div className="sales-new-unit-field">
+                          <label>
+                            Quantity of relation unit
+                            <input
+                              type="number"
+                              min="0.001"
+                              step="any"
+                              value={item.referenceQuantity}
+                              onChange={(event) => updateItem(index, 'referenceQuantity', event.target.value)}
+                              disabled={saving}
+                              required
+                            />
+                          </label>
+                        </div>
+
+                        <div className="sales-new-unit-field">
+                          <label>
+                            Equals quantity in new unit
+                            <input
+                              type="number"
+                              min="0.001"
+                              step="any"
+                              value={item.newUnitQuantity}
+                              onChange={(event) => updateItem(index, 'newUnitQuantity', event.target.value)}
+                              placeholder="Example: 100"
+                              disabled={saving}
+                              required
+                            />
+                          </label>
+                        </div>
+
+                        {Number(item.referenceQuantity) > 0 && Number(item.newUnitQuantity) > 0 && (() => {
+                          const referenceUnit = (selectedProduct.units || []).find((unit) => unit.name === item.referenceUnitName);
+                          const referenceSellingPriceMinor = referenceUnit?.sellingPriceMinor ?? selectedProduct.sellingPriceMinor;
+                          const referenceCostPriceMinor = referenceUnit?.costPriceMinor ?? selectedProduct.costPriceMinor;
+                          const ratio = Number(item.referenceQuantity) / Number(item.newUnitQuantity);
+                          const newSellingPriceMinor = Math.round(referenceSellingPriceMinor * ratio);
+                          const newCostPriceMinor = Math.round(referenceCostPriceMinor * ratio);
+                          return (
+                            <div className="sales-new-unit-preview">
+                              <span>Calculated cost: {formatMinor(newCostPriceMinor)}</span>
+                              <strong>Calculated selling price: {formatMinor(newSellingPriceMinor)}</strong>
+                            </div>
+                          );
+                        })()}
+                      </div>
                     )}
                   </div>
                 );
@@ -1361,7 +1526,25 @@ export default function SalesPage({ token, setActivePage }) {
         <div className="sales-table-footer">
           <span>{t('sales.showingRecent')}</span>
           {pagination?.totalPages > 1 && (
-            <span>{t('common.pageOf', { page: pagination.page, total: pagination.totalPages })}</span>
+            <div className="history-pagination">
+              <button
+                type="button"
+                onClick={() => setHistoryPage((page) => Math.max(1, page - 1))}
+                disabled={pagination.page <= 1}
+                aria-label={t('common.previousPage')}
+              >
+                ‹
+              </button>
+              <span>{t('common.pageOf', { page: pagination.page, total: pagination.totalPages })}</span>
+              <button
+                type="button"
+                onClick={() => setHistoryPage((page) => Math.min(pagination.totalPages, page + 1))}
+                disabled={pagination.page >= pagination.totalPages}
+                aria-label={t('common.nextPage')}
+              >
+                ›
+              </button>
+            </div>
           )}
         </div>
       </div>

@@ -518,9 +518,16 @@ export default function ExpensesPage({ token }) {
             </p>
           </div>
           <label className="expenses-search">
-            <Search size={17} />
+            <button
+              type="button"
+              className="search-icon-button"
+              onClick={(event) => event.currentTarget.parentElement?.querySelector('input')?.focus()}
+              aria-label={t('expenses.searchAria')}
+            >
+              <Search size={17} />
+            </button>
             <input
-              type="search"
+              type="text"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder={t('expenses.searchPh')}

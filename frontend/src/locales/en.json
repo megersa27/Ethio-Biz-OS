@@ -17,7 +17,9 @@
     "pageOf": "Page {{page}} of {{total}}",
     "showingOf": "Showing {{shown}} of {{total}} {{item}}",
     "records": "records",
-    "dateUnavailable": "Date unavailable"
+    "dateUnavailable": "Date unavailable",
+    "previousPage": "Previous page",
+    "nextPage": "Next page"
   },
   "nav": {
     "workspace": "Workspace",
@@ -61,7 +63,8 @@
     "quickSalesTitle": "Sales",
     "quickSalesText": "Record sales, apply payments, and review customer balances from one form.",
     "quickReportsTitle": "Reports",
-    "quickReportsText": "Monitor revenue, expenses, profit, and overall business performance."
+    "quickReportsText": "Monitor revenue, expenses, profit, and overall business performance.",
+    "contactUs": "Contact us"
   },
   "topbar": {
     "openNav": "Open navigation",
@@ -74,6 +77,9 @@
     "outstandingMsg": "{{count}} sale(s) · {{amount}}",
     "outstandingNone": "No outstanding sales reported.",
     "openProfile": "Open profile menu",
+    "editProfile": "Edit profile",
+    "switchToLight": "Switch to light mode",
+    "switchToDark": "Switch to dark mode",
     "settingsProfile": "Settings and profile",
     "signOut": "Sign out",
     "businessUser": "Business user",
@@ -84,6 +90,27 @@
     "english": "English",
     "oromo": "Afaan Oromoo",
     "amharic": "Amharic"
+  },
+  "ai": {
+    "eyebrow": "YOUR BUSINESS ASSISTANT",
+    "title": "EthioBiz AI Assistant",
+    "lead": "Understand your business using your recorded data.",
+    "chatTitle": "EthioBiz AI",
+    "chatSubtitle": "Business insights assistant",
+    "statusReady": "Ready",
+    "tryAsking": "Try asking:",
+    "placeholder": "Ask about your business...",
+    "send": "Send message",
+    "disclaimer": "EthioBiz AI provides insights based on your recorded business data.",
+    "welcome": "Hello! I'm EthioBiz AI Assistant. I can help you understand your business sales, expenses, profit, and inventory.\n\nWhat would you like to know?",
+    "noAnswer": "I could not generate an answer.",
+    "connectionError": "Unable to connect to EthioBiz AI.",
+    "analyzing": "Analyzing your business data...",
+    "questionSales": "Show me my sales report",
+    "questionProfit": "How much profit did my business make?",
+    "questionExpenses": "Show me my expenses",
+    "questionInventory": "How is my inventory?",
+    "questionOverview": "Give me an overall business overview"
   },
   "auth": {
     "kicker": "BUSINESS MANAGEMENT, SIMPLIFIED",
@@ -356,6 +383,12 @@
     "createProduct": "Create product",
     "updated": "Product updated successfully.",
     "created": "Product created successfully. Record incoming stock in Inventory.",
+    "alreadyExistsUpdated": "This product already exists. Its details were updated instead of creating a duplicate.",
+    "alreadyExistsRestocked": "This product already exists. Details were updated and the extra stock was added.",
+    "updateExistingTitle": "Update existing product",
+    "updateExistingLead": "\"{{name}}\" is already in your catalogue. Saving will update it, not create another product.",
+    "restockReason": "Restock while adding an existing product",
+    "errDuplicateName": "Another product already uses this name.",
     "errMinStock": "Minimum stock level must be zero or greater.",
     "errName": "Product name is required.",
     "errCost": "Cost price must be a valid non-negative amount.",

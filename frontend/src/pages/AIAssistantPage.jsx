@@ -1,23 +1,16 @@
-
 import { useEffect, useRef, useState } from 'react';
-import { Bot, Send, Sparkles, User, LoaderCircle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Bot, Send, Sparkles, User, LoaderCircle, X } from 'lucide-react';
 import { sendAIMessage } from '../services/api.js';
 import './AIAssistantPage.css';
 
-const suggestedQuestions = [
-  'Show me my sales report',
-  'How much profit did my business make?',
-  'Show me my expenses',
-  'How is my inventory?',
-  'Give me an overall business overview',
-];
+export default function AIAssistantPage({ token, onClose, compact = false }) {
+  const { t } = useTranslation();
 
-export default function AIAssistantPage({ token }) {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      content:
-        "Hello! I'm EthioBiz AI Assistant. I can help you understand your business sales, expenses, profit, and inventory.\n\nWhat would you like to know?",
+      content: t('ai.welcome'),
     },
   ]);
 
@@ -53,13 +46,13 @@ export default function AIAssistantPage({ token }) {
         ...previous,
         {
           role: 'assistant',
-          content: result.answer || 'I could not generate an answer.',
+          content: result.answer || t('ai.noAnswer'),
           intent: result.intent,
           data: result.data,
         },
       ]);
     } catch (err) {
-      setError(err.message || 'Unable to connect to EthioBiz AI.');
+      setError(err.message || t('ai.connectionError'));
     } finally {
       setLoading(false);
     }
@@ -72,18 +65,31 @@ export default function AIAssistantPage({ token }) {
     }
   }
 
+  const suggestedQuestions = [
+    t('ai.questionSales'),
+    t('ai.questionProfit'),
+    t('ai.questionExpenses'),
+    t('ai.questionInventory'),
+    t('ai.questionOverview'),
+  ];
+
   return (
-    <section className="ai-page">
+    <section className={`ai-page${compact ? ' ai-page-compact' : ''}`}>
       <div className="ai-heading">
         <div className="ai-heading-icon">
           <Sparkles size={23} />
         </div>
 
         <div>
-          <p className="ai-eyebrow">YOUR BUSINESS ASSISTANT</p>
-          <h1>EthioBiz AI Assistant</h1>
-          <p>Understand your business using your recorded data.</p>
+          <p className="ai-eyebrow">{t('ai.eyebrow')}</p>
+          <h1>{t('ai.title')}</h1>
+          <p>{t('ai.lead')}</p>
         </div>
+        {compact && onClose && (
+          <button type="button" className="ai-close-button" onClick={onClose} aria-label={t('common.close')}>
+            <X size={19} />
+          </button>
+        )}
       </div>
 
       <div className="ai-chat-container">
@@ -93,13 +99,13 @@ export default function AIAssistantPage({ token }) {
           </div>
 
           <div>
-            <h3>EthioBiz AI</h3>
-            <span>Business insights assistant</span>
+            <h3>{t('ai.chatTitle')}</h3>
+            <span>{t('ai.chatSubtitle')}</span>
           </div>
 
           <span className="ai-status">
             <span className="ai-status-dot" />
-            Ready
+            {t('ai.statusReady')}
           </span>
         </div>
 
@@ -139,7 +145,7 @@ export default function AIAssistantPage({ token }) {
 
               <div className="ai-message-bubble ai-thinking">
                 <LoaderCircle size={17} className="ai-spinner" />
-                Analyzing your business data...
+                {t('ai.analyzing')}
               </div>
             </div>
           )}
@@ -149,7 +155,7 @@ export default function AIAssistantPage({ token }) {
 
         {messages.length === 1 && (
           <div className="ai-suggestions">
-            <p>Try asking:</p>
+            <p>{t('ai.tryAsking')}</p>
 
             <div className="ai-suggestion-list">
               {suggestedQuestions.map((question) => (
@@ -184,7 +190,7 @@ export default function AIAssistantPage({ token }) {
             value={input}
             onChange={(event) => setInput(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask about your business..."
+            placeholder={t('ai.placeholder')}
             rows={1}
             maxLength={2000}
             disabled={loading}
@@ -193,7 +199,7 @@ export default function AIAssistantPage({ token }) {
           <button
             type="submit"
             disabled={loading || !input.trim()}
-            aria-label="Send message"
+            aria-label={t('ai.send')}
           >
             {loading ? (
               <LoaderCircle size={19} className="ai-spinner" />
@@ -204,7 +210,7 @@ export default function AIAssistantPage({ token }) {
         </form>
 
         <p className="ai-disclaimer">
-          EthioBiz AI provides insights based on your recorded business data.
+          {t('ai.disclaimer')}
         </p>
       </div>
     </section>

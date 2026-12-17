@@ -367,13 +367,21 @@ export default function CustomersPage({ token }) {
           </div>
 
           <label className="customers-search">
-            <Search size={17} />
+            <button
+              type="button"
+              className="search-icon-button"
+              onClick={(event) => event.currentTarget.parentElement?.querySelector('input')?.focus()}
+              aria-label={t('customers.searchAria')}
+            >
+              <Search size={17} />
+            </button>
             <input
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder={t('customers.searchPh')}
               aria-label={t('customers.searchAria')}
+              type="text"
             />
             {search && (
               <button
@@ -422,7 +430,7 @@ export default function CustomersPage({ token }) {
 
               <div className="customers-payment-summary">
                 <div>
-                  <span>Total price</span>
+                  <span>{t('sales.thTotal')}</span>
                   <strong>{formatMinor(Number(paymentSale.totalAmountMinor || 0))}</strong>
                 </div>
                 <div>
@@ -430,7 +438,7 @@ export default function CustomersPage({ token }) {
                   <strong>{formatMinor(Number(paymentSale.paidAmountMinor || 0))}</strong>
                 </div>
                 <div>
-                  <span>Left price</span>
+                  <span>{t('sales.thBalance')}</span>
                   <strong>{formatMinor(Number(paymentSale.balanceDueMinor || 0))}</strong>
                 </div>
               </div>

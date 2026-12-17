@@ -314,6 +314,30 @@
   min-height: 40px;
 }
 
+.products-quantity-unit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.products-quantity-unit input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.products-quantity-unit select {
+  flex: 0 0 112px;
+  width: 112px;
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .products-quantity-unit select {
+    flex-basis: 92px;
+    width: 92px;
+  }
+}
+
 :root[data-theme='dark'] .nav-item.active {
   color: var(--green-strong);
   background: var(--green-light);

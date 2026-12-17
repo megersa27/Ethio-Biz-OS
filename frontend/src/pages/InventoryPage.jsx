@@ -65,6 +65,7 @@ export default function InventoryPage({ token }) {
   const [products, setProducts] = useState(() => readStoredJson(INVENTORY_PRODUCTS_CACHE_KEY, []));
   const [movements, setMovements] = useState(() => readStoredJson(INVENTORY_MOVEMENTS_CACHE_KEY, []));
   const [pagination, setPagination] = useState(() => readStoredJson(INVENTORY_PAGINATION_CACHE_KEY, null));
+  const [historyPage, setHistoryPage] = useState(1);
   const [productFilter, setProductFilter] = useState('');
   const [productSearch, setProductSearch] = useState('');
   const [productSearchFocused, setProductSearchFocused] = useState(false);
@@ -157,7 +158,7 @@ export default function InventoryPage({ token }) {
       setPageError('');
 
       try {
-        const options = { page: 1, limit: 20 };
+        const options = { page: historyPage, limit: 20 };
         if (productFilter) options.productId = productFilter;
 
         const [productResult, movementResult] = await Promise.all([
@@ -211,7 +212,7 @@ export default function InventoryPage({ token }) {
     return () => {
       cancelled = true;
     };
-  }, [token, productFilter, reloadKey, t]);
+  }, [token, productFilter, historyPage, reloadKey, t]);
 
   const totalUnits = products.reduce(
     (sum, product) => sum + Number(product.stockQuantity || 0),
@@ -429,7 +430,10 @@ export default function InventoryPage({ token }) {
             <div className="inventory-product-search-wrap">
               <input
                 type="text"
-                name="productSearch"
+                name="inventoryProductSearch"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
                 className="inventory-product-search"
                 value={productSearch}
                 onChange={handleProductSearch}
@@ -526,6 +530,9 @@ export default function InventoryPage({ token }) {
                   required
                   disabled={saving}
                   placeholder={t('inventory.reasonPh')}
+                  autoComplete="off"
+                  autoCapitalize="sentences"
+                  spellCheck={false}
                 />
 
                 {reasonSearchFocused && (
@@ -606,7 +613,10 @@ export default function InventoryPage({ token }) {
             <span>{t('inventory.filterProduct')}</span>
             <select
               value={productFilter}
-              onChange={(event) => setProductFilter(event.target.value)}
+              onChange={(event) => {
+                setProductFilter(event.target.value);
+                setHistoryPage(1);
+              }}
             >
               <option value="">{t('inventory.allProducts')}</option>
               {products.map((product) => (
@@ -693,9 +703,25 @@ export default function InventoryPage({ token }) {
         <div className="inventory-table-footer">
           <span>{t('inventory.showingMovements')}</span>
           {pagination?.totalPages > 1 && (
-            <span>
-              {t('common.pageOf', { page: pagination.page, total: pagination.totalPages })}
-            </span>
+            <div className="history-pagination">
+              <button
+                type="button"
+                onClick={() => setHistoryPage((page) => Math.max(1, page - 1))}
+                disabled={pagination.page <= 1}
+                aria-label={t('common.previousPage')}
+              >
+                ‹
+              </button>
+              <span>{t('common.pageOf', { page: pagination.page, total: pagination.totalPages })}</span>
+              <button
+                type="button"
+                onClick={() => setHistoryPage((page) => Math.min(pagination.totalPages, page + 1))}
+                disabled={pagination.page >= pagination.totalPages}
+                aria-label={t('common.nextPage')}
+              >
+                ›
+              </button>
+            </div>
           )}
         </div>
       </div>

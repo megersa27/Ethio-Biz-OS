@@ -14,9 +14,10 @@ import {
   createProduct,
   deactivateProduct,
   getProducts,
+  recordInventoryMovement,
   updateProduct,
 } from '../services/api.js';
-import { formatETB, parseMoneyToMinor } from '../utils/currency.js';
+import { formatMinor, parseMoneyToMinor } from '../utils/currency.js';
 import { useAutoDismissNotice } from '../utils/useAutoDismissNotice.js';
 
 import './ProductsPage.css';
@@ -44,13 +45,48 @@ const emptyForm = {
   name: '',
   category: 'General',
   unit: 'piece',
+  customUnit: '',
   costPrice: '',
   sellingPrice: '',
   stockQuantity: '',
   minimumStockLevel: '5',
+  unitVariants: [],
 };
 
-const units = ['piece', 'kg', 'g', 'litre', 'ml', 'box', 'pack'];
+const units = ['piece', 'kg', 'g', 'litre', 'ml', 'box', 'pack', 'dozen', 'meter', 'bottle', 'carton', 'other'];
+
+const unitLabels = {
+  piece: 'Piece',
+  kg: 'kg',
+  g: 'g',
+  litre: 'L',
+  ml: 'ml',
+  box: 'Box',
+  pack: 'Pack',
+  dozen: 'Dozen',
+  meter: 'Meter',
+  bottle: 'Bottle',
+  carton: 'Carton',
+  other: 'Other',
+};
+
+function normalizeProductName(name) {
+  return String(name || '').trim().replace(/\s+/g, ' ');
+}
+
+function findExistingProduct(products, name, excludeId) {
+  const normalized = normalizeProductName(name).toLocaleLowerCase();
+
+  if (!normalized) return null;
+
+  return products.find((product) => {
+    if (excludeId && String(product._id) === String(excludeId)) {
+      return false;
+    }
+
+    return normalizeProductName(product.name).toLocaleLowerCase() === normalized;
+  }) || null;
+}
 
 const categoryOptions = [
   'General',
@@ -128,6 +164,11 @@ export default function ProductsPage({ token }) {
     loadProducts();
   }, [loadProducts]);
 
+  const matchedExisting = useMemo(() => {
+    if (!formOpen || editingProduct) return null;
+    return findExistingProduct(products, form.name);
+  }, [formOpen, editingProduct, products, form.name]);
+
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
 
@@ -149,15 +190,23 @@ export default function ProductsPage({ token }) {
   }
 
   function openEditForm(product) {
+    const existingUnit = product.unit || 'piece';
     setEditingProduct(product);
     setForm({
       name: product.name || '',
       category: product.category || 'General',
-      unit: product.unit || 'piece',
+      unit: units.includes(existingUnit) ? existingUnit : 'other',
+      customUnit: units.includes(existingUnit) ? '' : existingUnit,
       costPrice: String((Number(product.costPriceMinor || 0) / 100)),
       sellingPrice: String((Number(product.sellingPriceMinor || 0) / 100)),
       stockQuantity: String(product.stockQuantity ?? 0),
       minimumStockLevel: String(product.minimumStockLevel ?? 0),
+      unitVariants: (product.units || []).map((variant) => ({
+        name: variant.name || '',
+        baseQuantity: String(variant.baseQuantity || 1),
+        costPrice: String((Number(variant.costPriceMinor || 0) / 100)),
+        sellingPrice: String((Number(variant.sellingPriceMinor || 0) / 100)),
+      })),
     });
     setError('');
     setNotice('');
@@ -175,6 +224,32 @@ export default function ProductsPage({ token }) {
 
     setForm((current) => ({ ...current, [name]: value }));
     setError('');
+  }
+
+  function addUnitVariant() {
+    setForm((current) => ({
+      ...current,
+      unitVariants: [
+        ...current.unitVariants,
+        { name: '', baseQuantity: '1', costPrice: '', sellingPrice: '' },
+      ],
+    }));
+  }
+
+  function updateUnitVariant(index, field, value) {
+    setForm((current) => ({
+      ...current,
+      unitVariants: current.unitVariants.map((variant, variantIndex) =>
+        variantIndex === index ? { ...variant, [field]: value } : variant
+      ),
+    }));
+  }
+
+  function removeUnitVariant(index) {
+    setForm((current) => ({
+      ...current,
+      unitVariants: current.unitVariants.filter((_, variantIndex) => variantIndex !== index),
+    }));
   }
 
   async function handleSubmit(event) {
@@ -195,9 +270,40 @@ export default function ProductsPage({ token }) {
         throw new Error(t('products.errStockQuantity'));
       }
 
+      const unit = form.unit === 'other'
+        ? normalizeProductName(form.customUnit)
+        : form.unit;
+
+      if (!unit) {
+        throw new Error('Please enter a custom unit.');
+      }
+
+      if (unit.length > 50) {
+        throw new Error('Unit name cannot exceed 50 characters.');
+      }
+
+      const unitVariants = form.unitVariants.map((variant) => {
+        const name = normalizeProductName(variant.name);
+        const baseQuantity = Number(variant.baseQuantity);
+
+        if (!name) throw new Error('Please enter a name for every additional unit.');
+        if (!Number.isFinite(baseQuantity) || baseQuantity <= 0) {
+          throw new Error('Unit conversion quantity must be greater than zero.');
+        }
+
+        return {
+          name,
+          baseQuantity,
+          costPriceMinor: toMinor(variant.costPrice, 'Cost price'),
+          sellingPriceMinor: toMinor(variant.sellingPrice, 'Selling price'),
+        };
+      });
+
       const productData = {
-        name: form.name.trim(),
+        name: normalizeProductName(form.name),
         category: form.category.trim() || 'General',
+        unit,
+        units: unitVariants,
         costPriceMinor: toMinor(form.costPrice, 'Cost price'),
         sellingPriceMinor: toMinor(form.sellingPrice, 'Selling price'),
         minimumStockLevel,
@@ -207,13 +313,48 @@ export default function ProductsPage({ token }) {
         throw new Error(t('products.errName'));
       }
 
+      const existingProduct = findExistingProduct(
+        products,
+        productData.name,
+        editingProduct?._id
+      );
+
+      if (existingProduct && editingProduct) {
+        throw new Error(t('products.errDuplicateName'));
+      }
+
+      const variantNames = unitVariants.map((variant) => variant.name.toLowerCase());
+      if (variantNames.includes(unit.toLowerCase()) || new Set(variantNames).size !== variantNames.length) {
+        throw new Error('Each unit name must be unique.');
+      }
+
       if (editingProduct) {
         await updateProduct(token, editingProduct._id, productData);
         setNotice(t('products.updated'));
+      } else if (existingProduct) {
+        await updateProduct(token, existingProduct._id, productData);
+
+        const reorderedProducts = [
+          existingProduct,
+          ...products.filter((product) => String(product._id) !== String(existingProduct._id)),
+        ];
+        setProducts(reorderedProducts);
+        writeStoredJson(PRODUCTS_CACHE_KEY, reorderedProducts);
+
+        if (stockQuantity > 0) {
+          await recordInventoryMovement(token, {
+            productId: existingProduct._id,
+            movementType: 'RECEIVED',
+            quantity: stockQuantity,
+            reason: t('products.restockReason'),
+          });
+          setNotice(t('products.alreadyExistsRestocked'));
+        } else {
+          setNotice(t('products.alreadyExistsUpdated'));
+        }
       } else {
         await createProduct(token, {
           ...productData,
-          unit: form.unit,
           stockQuantity,
         });
         setNotice(t('products.created'));
@@ -294,8 +435,16 @@ export default function ProductsPage({ token }) {
         </div>
 
         <label className="products-search">
-          <Search size={17} />
+          <button
+            type="button"
+            className="search-icon-button"
+            onClick={(event) => event.currentTarget.parentElement?.querySelector('input')?.focus()}
+            aria-label={t('products.searchAria')}
+          >
+            <Search size={17} />
+          </button>
           <input
+            type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t('products.searchPh')}
@@ -338,9 +487,9 @@ export default function ProductsPage({ token }) {
                       <span className="table-primary">{product.name}</span>
                     </td>
                     <td>{product.category || 'General'}</td>
-                    <td>{formatETB(product.costPriceMinor)}</td>
+                    <td>{formatMinor(product.costPriceMinor)}</td>
                     <td>
-                      <strong>{formatETB(product.sellingPriceMinor)}</strong>
+                      <strong>{formatMinor(product.sellingPriceMinor)}</strong>
                     </td>
                     <td>
                       {product.stockQuantity} {product.unit}
@@ -420,12 +569,18 @@ export default function ProductsPage({ token }) {
               <div>
                 <span className="products-form-eyebrow">{t('products.formEyebrow')}</span>
                 <h2 id="product-form-title">
-                  {editingProduct ? t('products.editTitle2') : t('products.addTitle')}
+                  {editingProduct
+                    ? t('products.editTitle2')
+                    : matchedExisting
+                      ? t('products.updateExistingTitle')
+                      : t('products.addTitle')}
                 </h2>
                 <p>
                   {editingProduct
                     ? t('products.editLead')
-                    : t('products.addLead')}
+                    : matchedExisting
+                      ? t('products.updateExistingLead', { name: matchedExisting.name })
+                      : t('products.addLead')}
                 </p>
               </div>
             </div>
@@ -464,20 +619,6 @@ export default function ProductsPage({ token }) {
                 </label>
 
                 <label>
-                  {t('products.unit')}
-                  <select
-                    name="unit"
-                    value={form.unit}
-                    onChange={updateField}
-                    disabled={Boolean(editingProduct)}
-                  >
-                    {units.map((unit) => (
-                      <option key={unit} value={unit}>{unit}</option>
-                    ))}
-                  </select>
-                </label>
-
-                <label>
                   {t('products.costPrice')}
                   <input
                     name="costPrice"
@@ -508,15 +649,40 @@ export default function ProductsPage({ token }) {
                 {!editingProduct && (
                   <label>
                     {t('products.initialStock')}
-                    <input
-                      name="stockQuantity"
-                      type="number"
-                      min="0"
-                      step="any"
-                      value={form.stockQuantity}
-                      onChange={updateField}
-                      required
-                    />
+                    <div className="products-quantity-unit">
+                      <input
+                        name="stockQuantity"
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={form.stockQuantity}
+                        onChange={updateField}
+                        required
+                      />
+                      <select
+                        name="unit"
+                        value={form.unit}
+                        onChange={updateField}
+                        aria-label={t('products.unit')}
+                        required
+                      >
+                        {units.map((unit) => (
+                          <option key={unit} value={unit}>
+                            {unitLabels[unit]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {form.unit === 'other' && (
+                      <input
+                        name="customUnit"
+                        value={form.customUnit}
+                        onChange={updateField}
+                        maxLength={50}
+                        placeholder="Enter unit (example: carton)"
+                        required
+                      />
+                    )}
                   </label>
                 )}
 
@@ -558,12 +724,68 @@ export default function ProductsPage({ token }) {
                 <button className="primary-button" type="submit" disabled={saving}>
                   {saving
                     ? t('common.saving')
-                    : editingProduct
+                    : editingProduct || matchedExisting
                       ? t('common.saveChanges')
                       : t('products.createProduct')}
                 </button>
               </div>
             </form>
+
+            <div className="products-unit-variants">
+              <div className="products-unit-variants-heading">
+                <strong>Additional units</strong>
+                <button type="button" className="secondary-button" onClick={addUnitVariant}>
+                  + Add unit
+                </button>
+              </div>
+
+              {form.unitVariants.map((variant, index) => (
+                <div className="products-unit-variant" key={index}>
+                  <input
+                    value={variant.name}
+                    onChange={(event) => updateUnitVariant(index, 'name', event.target.value)}
+                    placeholder="Unit name (pack, carton...)"
+                    maxLength={50}
+                    required
+                  />
+                  <input
+                    type="number"
+                    min="0.001"
+                    step="any"
+                    value={variant.baseQuantity}
+                    onChange={(event) => updateUnitVariant(index, 'baseQuantity', event.target.value)}
+                    placeholder={`${unit || 'Base'} units per variant`}
+                    required
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={variant.costPrice}
+                    onChange={(event) => updateUnitVariant(index, 'costPrice', event.target.value)}
+                    placeholder="Cost price"
+                    required
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={variant.sellingPrice}
+                    onChange={(event) => updateUnitVariant(index, 'sellingPrice', event.target.value)}
+                    placeholder="Selling price"
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="product-action-button deactivate"
+                    onClick={() => removeUnitVariant(index)}
+                    aria-label="Remove unit"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              ))}
+            </div>
           </section>
         </div>
       )}

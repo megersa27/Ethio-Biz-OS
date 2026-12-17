@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const productSchema = new mongoose.Schema(
@@ -26,7 +25,8 @@ const productSchema = new mongoose.Schema(
 
     unit: {
       type: String,
-      enum: ["piece", "kg", "g", "litre", "ml", "box", "pack"],
+      trim: true,
+      maxlength: [50, "Unit cannot exceed 50 characters"],
       default: "piece",
       required: true,
     },
@@ -77,6 +77,42 @@ const productSchema = new mongoose.Schema(
     isActive: {
       type: Boolean,
       default: true,
+    },
+
+    units: {
+      type: [
+        {
+          name: { type: String, required: true, trim: true, maxlength: 50 },
+          baseQuantity: {
+            type: Number,
+            required: true,
+            min: 0,
+            validate: {
+              validator: (value) => Number.isFinite(value) && value > 0,
+              message: "Base quantity must be greater than zero",
+            },
+          },
+          costPriceMinor: {
+            type: Number,
+            required: true,
+            min: 0,
+            validate: {
+              validator: Number.isSafeInteger,
+              message: "Cost price must be a safe integer in santim",
+            },
+          },
+          sellingPriceMinor: {
+            type: Number,
+            required: true,
+            min: 0,
+            validate: {
+              validator: Number.isSafeInteger,
+              message: "Selling price must be a safe integer in santim",
+            },
+          },
+        },
+      ],
+      default: [],
     },
   },
   {

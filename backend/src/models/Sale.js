@@ -22,8 +22,9 @@ const saleItemSchema = new mongoose.Schema(
 
     unit: {
       type: String,
-      enum: ["piece", "kg", "g", "litre", "ml", "box", "pack"],
       required: true,
+      trim: true,
+      maxlength: 50,
     },
 
     quantity: {
@@ -69,6 +70,16 @@ const saleItemSchema = new mongoose.Schema(
       validate: {
         validator: isNonNegativeSafeInteger,
         message: "Line total must be a non-negative integer in santim",
+      },
+    },
+
+    baseQuantity: {
+      type: Number,
+      default: 1,
+      min: 0,
+      validate: {
+        validator: (value) => Number.isFinite(value) && value > 0,
+        message: "Base quantity must be greater than zero",
       },
     },
   },

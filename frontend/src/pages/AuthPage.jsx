@@ -166,8 +166,8 @@ export default function AuthPage({ onLogin }) {
             type="button"
             className="auth-theme-toggle"
             onClick={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={theme === 'dark' ? t('topbar.switchToLight') : t('topbar.switchToDark')}
+            title={theme === 'dark' ? t('topbar.switchToLight') : t('topbar.switchToDark')}
           >
             {theme === 'dark' ? <SunMedium size={17} /> : <MoonStar size={17} />}
           </button>

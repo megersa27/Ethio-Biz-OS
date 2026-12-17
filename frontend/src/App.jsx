@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -110,6 +109,7 @@ export default function App() {
     return sessionStorage.getItem('ethioBizDashboardPeriod') || 'This week';
   });
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const [dashboardSummary, setDashboardSummary] = useState(null);
   const [lowStockItems, setLowStockItems] = useState([]);
   const [dashboardLoading, setDashboardLoading] = useState(false);
@@ -411,12 +411,21 @@ export default function App() {
           <button
             type="button"
             className="ai-fab"
-            onClick={() => setActivePage('aiAssistant')}
+            onClick={() => setAiOpen(true)}
             aria-label={t('nav.aiAssistant')}
             title={t('nav.aiAssistant')}
           >
             <Bot size={22} />
           </button>
+        )}
+        {aiOpen && (
+          <div className="ai-popup-backdrop" role="presentation" onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setAiOpen(false);
+          }}>
+            <div className="ai-popup" role="dialog" aria-modal="true" aria-label={t('nav.aiAssistant')}>
+              <AIAssistantPage token={auth.accessToken} onClose={() => setAiOpen(false)} compact />
+            </div>
+          </div>
         )}
       </main>
     </div>

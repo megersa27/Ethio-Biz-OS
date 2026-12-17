@@ -1,4 +1,3 @@
-
 .ai-page {
   display: flex;
   flex-direction: column;
@@ -210,8 +209,20 @@
 }
 
 .ai-suggestion-list button:disabled {
-  opacity: 0.5;
+  opacity: 1;
   cursor: not-allowed;
+  background: var(--border);
+  color: var(--muted);
+}
+
+:root[data-theme='dark'] .ai-input-area button:not(:disabled) {
+  background: #20855f;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .ai-input-area button:disabled {
+  background: #2a3834;
+  color: #7e9188;
 }
 
 .ai-error {
@@ -262,8 +273,20 @@
 }
 
 .ai-input-area button:disabled {
-  opacity: 0.5;
+  opacity: 1;
   cursor: not-allowed;
+  background: var(--border);
+  color: var(--muted);
+}
+
+:root[data-theme='dark'] .ai-input-area button:not(:disabled) {
+  background: #20855f;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .ai-input-area button:disabled {
+  background: #2a3834;
+  color: #7e9188;
 }
 
 .ai-disclaimer {
@@ -317,4 +340,49 @@
   .ai-input-area {
     margin: 0 12px;
   }
+}
+
+.ai-page-compact {
+  height: 100%;
+  gap: 0;
+  padding: 14px;
+}
+
+.ai-page-compact .ai-heading {
+  min-height: 58px;
+}
+
+.ai-page-compact .ai-heading-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+}
+
+.ai-page-compact .ai-heading h1 {
+  font-size: 18px;
+}
+
+.ai-page-compact .ai-heading p:last-child,
+.ai-page-compact .ai-eyebrow {
+  display: none;
+}
+
+.ai-close-button {
+  width: 38px;
+  height: 38px;
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-raised, var(--surface));
+  color: var(--text);
+  cursor: pointer;
+}
+
+.ai-page-compact .ai-chat-container {
+  height: calc(100% - 58px);
+  min-height: 0;
+  max-height: none;
+  border-radius: 14px;
 }

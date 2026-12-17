@@ -230,32 +230,39 @@ async function createSale(tenantId, userId, input = {}) {
           const product = productsById.get(requestedItem.productId);
           const quantity = requestedItem.quantity;
 
-          validateQuantityForUnit(quantity, product.unit);
+          const unitName = requestedItem.unitName || product.unit;
+          const selectedUnit = Array.isArray(product.units)
+            ? product.units.find((unit) => unit.name === unitName)
+            : null;
 
-          if (!isNonNegativeSafeInteger(product.costPriceMinor) ||
-              !isNonNegativeSafeInteger(product.sellingPriceMinor)) {
-            throw createError(
-              `Product "${product.name}" has an invalid price`,
-              409
-            );
+          validateQuantityForUnit(quantity, unitName);
+
+          const baseQuantity = selectedUnit?.baseQuantity || 1;
+          const costPriceMinor = selectedUnit?.costPriceMinor ?? product.costPriceMinor;
+          const sellingPriceMinor = selectedUnit?.sellingPriceMinor ?? product.sellingPriceMinor;
+          const stockQuantityToDecrease = quantity * baseQuantity;
+
+          if (Number(product.stockQuantity || 0) < stockQuantityToDecrease) {
+            throw createError(`Insufficient stock for product "${product.name}"`, 409);
+          }
+
+          if (!isNonNegativeSafeInteger(costPriceMinor) ||
+              !isNonNegativeSafeInteger(sellingPriceMinor)) {
+            throw createError(`Product "${product.name}" has an invalid price`, 409);
           }
 
           return {
             product,
             quantity,
+            baseQuantity,
+            stockQuantityToDecrease,
             productId: product._id,
             productName: product.name,
-            unit: product.unit,
-            costPriceMinor: product.costPriceMinor,
-            sellingPriceMinor: product.sellingPriceMinor,
-            costTotalMinor: calculateMinorTotal(
-              product.costPriceMinor,
-              quantity
-            ),
-            lineTotalMinor: calculateMinorTotal(
-              product.sellingPriceMinor,
-              quantity
-            ),
+            unit: unitName,
+            costPriceMinor,
+            sellingPriceMinor,
+            costTotalMinor: calculateMinorTotal(costPriceMinor, quantity),
+            lineTotalMinor: calculateMinorTotal(sellingPriceMinor, quantity),
           };
         });
 
@@ -349,9 +356,9 @@ for (const item of saleItems) {
       _id: item.productId,
       businessId: tenantId,
       isActive: true,
-      stockQuantity: { $gte: item.quantity },
+      stockQuantity: { $gte: item.stockQuantityToDecrease },
     },
-    { $inc: { stockQuantity: -item.quantity } },
+    { $inc: { stockQuantity: -item.stockQuantityToDecrease } },
     { session, returnDocument: "after" }
   );
 
@@ -366,8 +373,8 @@ for (const item of saleItems) {
     businessId: tenantId,
     productId: item.productId,
     movementType: "SALE",
-    quantity: item.quantity,
-    stockBefore: updatedProduct.stockQuantity + item.quantity,
+    quantity: item.stockQuantityToDecrease,
+    stockBefore: updatedProduct.stockQuantity + item.stockQuantityToDecrease,
     stockAfter: updatedProduct.stockQuantity,
     reason: "Stock reduced by completed sale",
     performedBy: userId,
@@ -728,12 +735,14 @@ async function cancelSale(tenantId, userId, saleId, input = {}) {
         // Restore stock and record each restoration in the same transaction.
 // Deactivated products can still have their stock restored.
 for (const item of sale.items) {
+  const restoreQuantity = item.quantity * (item.baseQuantity || 1);
+
   const updatedProduct = await Product.findOneAndUpdate(
     {
       _id: item.productId,
       businessId: tenantId,
     },
-    { $inc: { stockQuantity: item.quantity } },
+    { $inc: { stockQuantity: restoreQuantity } },
     { session, returnDocument: "after" }
   );
 
@@ -750,8 +759,8 @@ for (const item of sale.items) {
       businessId: tenantId,
       productId: item.productId,
       movementType: "SALE_CANCELLATION",
-      quantity: item.quantity,
-      stockBefore: updatedProduct.stockQuantity - item.quantity,
+      quantity: restoreQuantity,
+      stockBefore: updatedProduct.stockQuantity - restoreQuantity,
       stockAfter: updatedProduct.stockQuantity,
       reason,
       performedBy: userId,

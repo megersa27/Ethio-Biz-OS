@@ -4,8 +4,8 @@ import {
   AlertTriangle,
   Bell,
   Boxes,
-  ChevronDown,
   LogOut,
+  Menu,
   Moon,
   Settings,
   Sun,
@@ -100,7 +100,7 @@ export default function Topbar({
           onClick={onOpenMenu}
           aria-label={t('topbar.openNav')}
         >
-          <span className="menu-icon"><Boxes size={19} /></span>
+          <span className="menu-icon"><Menu size={19} strokeWidth={2} /></span>
         </button>
 
         <div className="breadcrumb">
@@ -113,8 +113,8 @@ export default function Topbar({
           type="button"
           className="icon-button theme-toggle"
           onClick={onToggleTheme}
-          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          aria-label={theme === 'dark' ? t('topbar.switchToLight') : t('topbar.switchToDark')}
+          title={theme === 'dark' ? t('topbar.switchToLight') : t('topbar.switchToDark')}
         >
           {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
         </button>
@@ -215,7 +215,6 @@ export default function Topbar({
                 initials
               )}
             </span>
-            <ChevronDown size={13} className="profile-chevron" />
           </button>
 
           {profileOpen && (
@@ -246,7 +245,7 @@ export default function Topbar({
                     setProfileOpen(false);
                   }}
                 >
-                  <Settings size={17} /> Edit profile
+                  <Settings size={17} /> {t('Settings')}
                 </button>
               )}
 

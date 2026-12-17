@@ -96,7 +96,7 @@ export default function HelpPage({ onGoToDashboard, onOpenSettings }) {
       <article className="panel help-panel">
         <div className="help-panel-header">
           <BookOpen size={18} />
-          <h2>Contact us</h2>
+          <h2>{t('help.contactUs')}</h2>
         </div>
         <ul className="help-list">
           {developerContact.map(({ label, value }) => (
