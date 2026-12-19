@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 
-const DEFAULT_LOCAL_MONGO_URI = "mongodb://127.0.0.1:27017/ethioBiz";
+const DEFAULT_LOCAL_MONGO_URI = "mongodb+srv://megersa:merga_db_password@cluster0.vrjfrtv.mongodb.net/ethioBiz";
 
 function getMongoUri() {
   const mongoURI =

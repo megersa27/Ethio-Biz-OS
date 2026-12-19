@@ -165,10 +165,18 @@ async function createSale(tenantId, userId, input = {}) {
     const itemFields = Object.keys(item);
 
     if (itemFields.some((field) =>
-      !["productId", "quantity"].includes(field)
+      ![
+        "productId",
+        "quantity",
+        "unitName",
+        "newUnitName",
+        "referenceUnitName",
+        "referenceQuantity",
+        "newUnitQuantity",
+      ].includes(field)
     )) {
       throw createError(
-        "Sale items may contain only productId and quantity",
+        "Sale item contains unsupported fields",
         400
       );
     }
@@ -197,6 +205,11 @@ async function createSale(tenantId, userId, input = {}) {
     requestedItems.push({
       productId,
       quantity: item.quantity,
+      unitName: item.unitName,
+      newUnitName: item.newUnitName,
+      referenceUnitName: item.referenceUnitName,
+      referenceQuantity: item.referenceQuantity,
+      newUnitQuantity: item.newUnitQuantity,
     });
   }
 
@@ -230,16 +243,50 @@ async function createSale(tenantId, userId, input = {}) {
           const product = productsById.get(requestedItem.productId);
           const quantity = requestedItem.quantity;
 
-          const unitName = requestedItem.unitName || product.unit;
-          const selectedUnit = Array.isArray(product.units)
+          let unitName = requestedItem.unitName || product.unit;
+          let selectedUnit = Array.isArray(product.units)
             ? product.units.find((unit) => unit.name === unitName)
             : null;
+          let baseQuantity = selectedUnit?.baseQuantity || 1;
+          let costPriceMinor = selectedUnit?.costPriceMinor ?? product.costPriceMinor;
+          let sellingPriceMinor = selectedUnit?.sellingPriceMinor ?? product.sellingPriceMinor;
 
-          validateQuantityForUnit(quantity, unitName);
+          if (unitName === "other") {
+            const newUnitName = String(requestedItem.newUnitName || "").trim();
+            const referenceUnitName = String(
+              requestedItem.referenceUnitName || product.unit
+            ).trim();
+            const referenceQuantity = Number(requestedItem.referenceQuantity);
+            const newUnitQuantity = Number(requestedItem.newUnitQuantity);
 
-          const baseQuantity = selectedUnit?.baseQuantity || 1;
-          const costPriceMinor = selectedUnit?.costPriceMinor ?? product.costPriceMinor;
-          const sellingPriceMinor = selectedUnit?.sellingPriceMinor ?? product.sellingPriceMinor;
+            if (!newUnitName || newUnitName.length > 50) {
+              throw createError("A valid custom unit name is required", 400);
+            }
+
+            if (!Number.isFinite(referenceQuantity) || referenceQuantity <= 0 ||
+                !Number.isFinite(newUnitQuantity) || newUnitQuantity <= 0) {
+              throw createError("A valid custom unit relationship is required", 400);
+            }
+
+            const referenceUnit = Array.isArray(product.units)
+              ? product.units.find((unit) => unit.name === referenceUnitName)
+              : null;
+            const referenceBaseQuantity = referenceUnit?.baseQuantity || 1;
+            const referenceCostPriceMinor = referenceUnit?.costPriceMinor ?? product.costPriceMinor;
+            const referenceSellingPriceMinor = referenceUnit?.sellingPriceMinor ?? product.sellingPriceMinor;
+
+            baseQuantity = referenceBaseQuantity * referenceQuantity / newUnitQuantity;
+            costPriceMinor = Math.round(referenceCostPriceMinor * referenceQuantity / newUnitQuantity);
+            sellingPriceMinor = Math.round(referenceSellingPriceMinor * referenceQuantity / newUnitQuantity);
+            unitName = newUnitName;
+          } else {
+            validateQuantityForUnit(quantity, unitName);
+          }
+
+          if (!Number.isFinite(baseQuantity) || baseQuantity <= 0) {
+            throw createError(`Product "${product.name}" has an invalid custom unit`, 400);
+          }
+
           const stockQuantityToDecrease = quantity * baseQuantity;
 
           if (Number(product.stockQuantity || 0) < stockQuantityToDecrease) {

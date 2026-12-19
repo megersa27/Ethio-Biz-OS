@@ -338,6 +338,21 @@ export default function SalesPage({ token, setActivePage }) {
           return sum;
         }
 
+        if (item.unitName === 'other') {
+          const referenceUnit = (product.units || []).find(
+            (unit) => unit.name === (item.referenceUnitName || product.unit)
+          );
+          const referencePriceMinor = referenceUnit?.sellingPriceMinor ?? product.sellingPriceMinor;
+          const referenceQuantity = Number(item.referenceQuantity);
+          const newUnitQuantity = Number(item.newUnitQuantity);
+
+          if (Number.isFinite(referenceQuantity) && referenceQuantity > 0 &&
+              Number.isFinite(newUnitQuantity) && newUnitQuantity > 0) {
+            const customPriceMinor = Math.round(referencePriceMinor * referenceQuantity / newUnitQuantity);
+            return sum + Math.round(customPriceMinor * quantity);
+          }
+        }
+
         const selectedUnit = (product.units || []).find((unit) => unit.name === item.unitName);
         const sellingPriceMinor = selectedUnit?.sellingPriceMinor ?? product.sellingPriceMinor;
 
@@ -592,26 +607,51 @@ export default function SalesPage({ token, setActivePage }) {
         return;
       }
 
-      const selectedUnit = (product.units || []).find((unit) => unit.name === item.unitName);
-      const unitName = selectedUnit?.name || product.unit;
-      const baseQuantity = selectedUnit?.baseQuantity || 1;
-      const requiredBaseStock = quantity * baseQuantity;
+      let unitName = item.unitName || product.unit;
+      let baseQuantity = 1;
+      let sellingPriceMinor = Number(product.sellingPriceMinor || 0);
 
-      if (requiredBaseStock > Number(product.stockQuantity || 0)) {
-        setFormError(
-          t('sales.errStock', { name: product.name, stock: product.stockQuantity })
-        );
-        return;
-      }
+      if (unitName === 'other') {
+        const newUnitName = String(item.newUnitName || '').trim();
+        const referenceQuantity = Number(item.referenceQuantity);
+        const newUnitQuantity = Number(item.newUnitQuantity);
 
-      if (
-        ['piece', 'box', 'pack'].includes(unitName) &&
-        !Number.isInteger(quantity)
-      ) {
-        setFormError(
-          t('sales.errIntegerUnit', { name: product.name, unit: unitName })
-        );
-        return;
+        if (!newUnitName) {
+          setFormError('Please enter the new unit name.');
+          return;
+        }
+
+        if (!Number.isFinite(referenceQuantity) || referenceQuantity <= 0 ||
+            !Number.isFinite(newUnitQuantity) || newUnitQuantity <= 0) {
+          setFormError('Please enter a valid quantity relationship.');
+          return;
+        }
+
+        const referenceUnitName = item.referenceUnitName || product.unit;
+        const referenceUnit = (product.units || []).find((unit) => unit.name === referenceUnitName);
+        const referenceBaseQuantity = referenceUnit?.baseQuantity || 1;
+        const referenceSellingPriceMinor = referenceUnit?.sellingPriceMinor ?? product.sellingPriceMinor;
+
+        baseQuantity = referenceBaseQuantity * referenceQuantity / newUnitQuantity;
+        sellingPriceMinor = Math.round(referenceSellingPriceMinor * referenceQuantity / newUnitQuantity);
+        unitName = newUnitName;
+
+        requestedItems.push({
+          productId: item.productId,
+          unitName: 'other',
+          newUnitName,
+          referenceUnitName,
+          referenceQuantity,
+          newUnitQuantity,
+          quantity,
+        });
+
+        if (quantity * baseQuantity > Number(product.stockQuantity || 0)) {
+          setFormError(t('sales.errStock', { name: product.name, stock: product.stockQuantity }));
+          return;
+        }
+
+        continue;
       }
 
       requestedItems.push({
@@ -953,12 +993,31 @@ export default function SalesPage({ token, setActivePage }) {
                 });
 
                 const quantity = Number(item.quantity);
+                let lineUnitPriceMinor = selectedProduct?.sellingPriceMinor || 0;
+
+                if (selectedProduct && item.unitName === 'other') {
+                  const referenceUnit = (selectedProduct.units || []).find(
+                    (unit) => unit.name === (item.referenceUnitName || selectedProduct.unit)
+                  );
+                  const referencePriceMinor = referenceUnit?.sellingPriceMinor ?? selectedProduct.sellingPriceMinor;
+                  const referenceQuantity = Number(item.referenceQuantity);
+                  const newUnitQuantity = Number(item.newUnitQuantity);
+
+                  if (Number.isFinite(referenceQuantity) && referenceQuantity > 0 &&
+                      Number.isFinite(newUnitQuantity) && newUnitQuantity > 0) {
+                    lineUnitPriceMinor = Math.round(referencePriceMinor * referenceQuantity / newUnitQuantity);
+                  }
+                } else if (selectedProduct) {
+                  const selectedUnit = (selectedProduct.units || []).find(
+                    (unit) => unit.name === (item.unitName || selectedProduct.unit)
+                  );
+                  lineUnitPriceMinor = selectedUnit?.sellingPriceMinor ?? selectedProduct.sellingPriceMinor;
+                }
+
                 const lineTotal = selectedProduct &&
                   Number.isFinite(quantity) &&
                   quantity > 0
-                  ? Math.round(
-                      Number(selectedProduct.sellingPriceMinor || 0) * quantity
-                    )
+                  ? Math.round(lineUnitPriceMinor * quantity)
                   : 0;
 
                 return (
@@ -1274,39 +1333,17 @@ export default function SalesPage({ token, setActivePage }) {
                         {customerCreateError}
                       </div>
                     )}
-
                   </div>
-
-                  <span className="sales-field-help">
-                    {t('sales.customerRequired')}
-                  </span>
                 </div>
               )}
 
-            </div>
-
-            {formError && !paymentSale && (
-              <div className="sales-alert sales-alert-error" role="alert">
-                <AlertTriangle size={17} />
-                <span>{formError}</span>
-              </div>
-            )}
-
-            <div className="sales-form-footer">
-              <div className="sales-total-summary">
-                <span>{t('sales.saleTotal')}</span>
-                <strong>{formatMinor(totalAmountMinor)}</strong>
-              </div>
-
-              <div className="sales-form-footer-actions">
-                <button
-                  className="primary-button"
-                  type="submit"
-                  disabled={saving || loading}
-                >
-                  {saving ? t('common.saving') : <><ShoppingCart size={16} /> {t('sales.recordSaleBtn')}</>}
-                </button>
-              </div>
+              <button
+                className="primary-button"
+                type="submit"
+                disabled={saving || loading}
+              >
+                {saving ? t('common.saving') : <><ShoppingCart size={16} /> {t('sales.recordSaleBtn')}</>}
+              </button>
             </div>
 
             {notice && !paymentSale && (
@@ -1531,7 +1568,7 @@ export default function SalesPage({ token, setActivePage }) {
                 type="button"
                 onClick={() => setHistoryPage((page) => Math.max(1, page - 1))}
                 disabled={pagination.page <= 1}
-                aria-label={t('common.previousPage')}
+                aria-label="Previous page"
               >
                 ‹
               </button>
@@ -1540,7 +1577,7 @@ export default function SalesPage({ token, setActivePage }) {
                 type="button"
                 onClick={() => setHistoryPage((page) => Math.min(pagination.totalPages, page + 1))}
                 disabled={pagination.page >= pagination.totalPages}
-                aria-label={t('common.nextPage')}
+                aria-label="Next page"
               >
                 ›
               </button>
