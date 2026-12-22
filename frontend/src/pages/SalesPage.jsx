@@ -19,6 +19,7 @@ import {
   getProducts,
   getSales,
   isTransientRequestError,
+  registerSaleUnit,
   recordSalePayment,
 } from '../services/api.js';
 
@@ -187,7 +188,11 @@ function getAvailableSaleUnits(product) {
   if (!product) return [];
 
   const baseUnit = String(product.unit || '').trim();
-  return baseUnit ? [baseUnit, 'other'] : ['other'];
+  const registeredUnits = (product.units || [])
+    .map((unit) => String(unit?.name || '').trim())
+    .filter(Boolean);
+
+  return Array.from(new Set([baseUnit, ...registeredUnits, 'other'].filter(Boolean)));
 }
 
 export default function SalesPage({ token, setActivePage }) {
@@ -442,6 +447,10 @@ export default function SalesPage({ token, setActivePage }) {
               productId: match ? String(match._id) : '',
               unitName: match ? (match.unit || '') : '',
               quantity: '',
+              newUnitName: '',
+              referenceUnitName: match ? match.unit || '' : '',
+              referenceQuantity: '1',
+              newUnitQuantity: '',
             }
           : item
       );
@@ -459,6 +468,10 @@ export default function SalesPage({ token, setActivePage }) {
               productSearch: product.name,
               quantity: '',
               unitName: product.unit,
+              newUnitName: '',
+              referenceUnitName: product.unit,
+              referenceQuantity: '1',
+              newUnitQuantity: '',
             }
           : item
       )
@@ -571,8 +584,82 @@ export default function SalesPage({ token, setActivePage }) {
     }
   }
 
+  async function handleSaveUnitRelationship() {
+    setFormError('');
+    setNotice('');
+
+    const itemIndex = items.findIndex((item) => item.unitName === 'other');
+    if (itemIndex < 0) return;
+
+    const item = items[itemIndex];
+    const product = products.find((row) => String(row._id) === item.productId);
+    if (!product) {
+      setFormError(t('sales.errProductNotFound'));
+      return;
+    }
+
+    const name = String(item.newUnitName || '').trim();
+    const referenceUnitName = String(item.referenceUnitName || product.unit).trim();
+    const referenceQuantity = Number(item.referenceQuantity);
+    const newUnitQuantity = Number(item.newUnitQuantity);
+
+    if (!name || name.length > 50 || name.toLowerCase() === 'other') {
+      setFormError('Enter a valid new unit name (up to 50 characters).');
+      return;
+    }
+    if ([product.unit, ...(product.units || []).map((unit) => unit.name)]
+      .some((unitName) => String(unitName).trim().toLowerCase() === name.toLowerCase())) {
+      setFormError('This unit is already registered for the selected product.');
+      return;
+    }
+    if (!Number.isFinite(referenceQuantity) || referenceQuantity <= 0 ||
+        !Number.isFinite(newUnitQuantity) || newUnitQuantity <= 0) {
+      setFormError('Enter valid quantities for the unit relationship.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const result = await registerSaleUnit(token, product._id, {
+        name,
+        referenceUnitName,
+        referenceQuantity,
+        newUnitQuantity,
+      });
+      const updatedProduct = result.product;
+      if (!updatedProduct) throw new Error('The saved product could not be loaded.');
+
+      const updatedProducts = products.map((row) =>
+        String(row._id) === String(updatedProduct._id) ? updatedProduct : row
+      );
+      setProducts(updatedProducts);
+      writeStoredJson('ethioBiz.sales.products', updatedProducts);
+      setItems((current) => current.map((row, index) =>
+        index === itemIndex
+          ? {
+              ...row,
+              unitName: name,
+              newUnitName: '',
+              referenceUnitName: updatedProduct.unit,
+              referenceQuantity: '1',
+              newUnitQuantity: '',
+            }
+          : row
+      ));
+      setNotice(`Saved "${name}". It is now available as a product unit.`);
+    } catch (error) {
+      setFormError(error.message || 'Unable to save the unit relationship.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function handleCreateSale(event) {
     event.preventDefault();
+    if (items.some((item) => item.unitName === 'other')) {
+      await handleSaveUnitRelationship();
+      return;
+    }
     setFormError('');
     setNotice('');
 
@@ -867,6 +954,7 @@ export default function SalesPage({ token, setActivePage }) {
 
   const groupedSales = useMemo(() => groupSalesByDay(sales), [sales]);
   const noticeTone = isTransientRequestError(notice) ? 'warning' : 'success';
+  const hasPendingUnitRelationship = items.some((item) => item.unitName === 'other');
 
   return (
     <section className="sales-page">
@@ -1351,10 +1439,15 @@ export default function SalesPage({ token, setActivePage }) {
 
               <button
                 className="primary-button sales-record-sale-button"
-                type="submit"
+                type={hasPendingUnitRelationship ? 'button' : 'submit'}
+                onClick={hasPendingUnitRelationship ? handleSaveUnitRelationship : undefined}
                 disabled={saving || loading}
               >
-                {saving ? t('common.saving') : <><ShoppingCart size={16} /> {t('sales.recordSaleBtn')}</>}
+                {saving
+                  ? t('common.saving')
+                  : hasPendingUnitRelationship
+                    ? 'Save relationship'
+                    : <><ShoppingCart size={16} /> {t('sales.recordSaleBtn')}</>}
               </button>
             </div>
 

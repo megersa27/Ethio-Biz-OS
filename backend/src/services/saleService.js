@@ -58,20 +58,92 @@ function validateQuantityForUnit(quantity, unit) {
     return;
   }
 
-  // Kilograms and litres can be fractional, to three decimal places.
-  if (["kg", "litre"].includes(unit)) {
-    const scaled = quantity * 1000;
+  // Other registered units may also be sold fractionally.
+  const scaled = quantity * 1000;
 
-    if (Math.abs(scaled - Math.round(scaled)) > 1e-7) {
-      throw createError(
-        `Quantity for unit "${unit}" can have at most three decimal places`,
-        400
-      );
-    }
-    return;
+  if (Math.abs(scaled - Math.round(scaled)) > 1e-7) {
+    throw createError(
+      `Quantity for unit "${unit}" can have at most three decimal places`,
+      400
+    );
+  }
+}
+
+async function registerSaleUnit(tenantId, productId, input = {}) {
+  validateTenantId(tenantId);
+
+  if (!mongoose.isValidObjectId(productId)) {
+    throw createError("Invalid product ID", 400);
   }
 
-  throw createError(`Unsupported product unit: ${unit}`, 400);
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw createError("A valid unit relationship is required", 400);
+  }
+
+  const allowedFields = [
+    "name",
+    "referenceUnitName",
+    "referenceQuantity",
+    "newUnitQuantity",
+  ];
+  if (Object.keys(input).some((field) => !allowedFields.includes(field))) {
+    throw createError("Unit relationship contains unsupported fields", 400);
+  }
+
+  const name = String(input.name || "").trim();
+  const referenceUnitName = String(input.referenceUnitName || "").trim();
+  const referenceQuantity = Number(input.referenceQuantity);
+  const newUnitQuantity = Number(input.newUnitQuantity);
+
+  if (!name || name.length > 50 || name.toLowerCase() === "other") {
+    throw createError("Unit name must be between 1 and 50 characters", 400);
+  }
+  if (!Number.isFinite(referenceQuantity) || referenceQuantity <= 0 ||
+      !Number.isFinite(newUnitQuantity) || newUnitQuantity <= 0) {
+    throw createError("Unit quantities must be greater than zero", 400);
+  }
+
+  const product = await Product.findOne({
+    _id: productId,
+    businessId: tenantId,
+    isActive: true,
+  });
+  if (!product) throw createError("Product not found", 404);
+
+  const normalizedName = name.toLowerCase();
+  const knownNames = [product.unit, ...(product.units || []).map((unit) => unit.name)];
+  if (knownNames.some((knownName) => knownName.toLowerCase() === normalizedName)) {
+    throw createError("This unit is already registered for the product", 409);
+  }
+
+  const referenceUnit = referenceUnitName.toLowerCase() === product.unit.toLowerCase()
+    ? {
+        name: product.unit,
+        baseQuantity: 1,
+        costPriceMinor: product.costPriceMinor,
+        sellingPriceMinor: product.sellingPriceMinor,
+      }
+    : (product.units || []).find(
+        (unit) => unit.name.toLowerCase() === referenceUnitName.toLowerCase()
+      );
+  if (!referenceUnit) {
+    throw createError("The relationship unit is not registered for this product", 400);
+  }
+
+  const ratio = referenceQuantity / newUnitQuantity;
+  const baseQuantity = referenceUnit.baseQuantity * ratio;
+  const costPriceMinor = Math.round(referenceUnit.costPriceMinor * ratio);
+  const sellingPriceMinor = Math.round(referenceUnit.sellingPriceMinor * ratio);
+  if (!Number.isFinite(baseQuantity) || baseQuantity <= 0 ||
+      !isNonNegativeSafeInteger(costPriceMinor) ||
+      !isNonNegativeSafeInteger(sellingPriceMinor)) {
+    throw createError("The unit relationship produces invalid prices or quantity", 400);
+  }
+
+  product.units.push({ name, baseQuantity, costPriceMinor, sellingPriceMinor });
+  await product.save();
+
+  return product;
 }
 
 function calculatePaymentStatus(totalAmountMinor, paidAmountMinor) {
@@ -950,6 +1022,7 @@ async function recordSaleRefund(tenantId, userId, saleId, input = {}) {
 
 module.exports = {
   createSale,
+  registerSaleUnit,
   recordSalePayment,
   listSales,
   getSaleById,

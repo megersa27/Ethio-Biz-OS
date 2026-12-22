@@ -12,6 +12,7 @@ router.use(authenticate, requireTenant);
 
 // Keep static paths before the dynamic saleId route.
 router.get("/", requirePermission("sales:read"), saleController.list);
+router.post("/units", requirePermission("sales:write"), saleController.createUnit);
 router.get("/:saleId", requirePermission("sales:read"), saleController.getById);
 
 router.post("/", requirePermission("sales:write"), saleController.create);

@@ -1,11 +1,31 @@
 const {
   createSale,
+  registerSaleUnit,
   recordSalePayment,
   listSales,
   getSaleById,
   cancelSale,
   recordSaleRefund,
 } = require("../services/saleService");
+
+async function createUnit(req, res, next) {
+  try {
+    const { productId, ...relationship } = req.body;
+    const product = await registerSaleUnit(
+      req.tenantId,
+      productId,
+      relationship
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: "Unit relationship saved successfully",
+      data: { product },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
 
 async function create(req, res, next) {
   try {
@@ -114,6 +134,7 @@ async function recordRefund(req, res, next) {
 }
 
 module.exports = {
+  createUnit,
   create,
   recordPayment,
   list,

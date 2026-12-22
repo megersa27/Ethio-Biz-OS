@@ -306,6 +306,51 @@ assert.equal(
     "A failed sale must not be saved"
   );
 
+  const crossBusinessUnitRegistration = await request("/api/sales/units", {
+    method: "POST",
+    token: tokenB,
+    body: {
+      productId: String(flour._id),
+      name: "sack",
+      referenceUnitName: "piece",
+      referenceQuantity: 2,
+      newUnitQuantity: 1,
+    },
+  });
+  assert.equal(crossBusinessUnitRegistration.status, 404);
+
+  const unitRegistration = await request("/api/sales/units", {
+    method: "POST",
+    token: tokenA,
+    body: {
+      productId: String(flour._id),
+      name: "sack",
+      referenceUnitName: "piece",
+      referenceQuantity: 2,
+      newUnitQuantity: 1,
+    },
+  });
+  assert.equal(unitRegistration.status, 201, unitRegistration.body.message);
+  const registeredSack = unitRegistration.body.data.product.units.find(
+    (unit) => unit.name === "sack"
+  );
+  assert.equal(registeredSack.baseQuantity, 2);
+  assert.equal(registeredSack.sellingPriceMinor, 4000);
+
+  const customUnitSale = await request("/api/sales", {
+    method: "POST",
+    token: tokenA,
+    body: {
+      items: [{ productId: String(flour._id), unitName: "sack", quantity: 0.5 }],
+      paidAmountMinor: 2000,
+      paymentMethod: "cash",
+    },
+  });
+  assert.equal(customUnitSale.status, 201, customUnitSale.body.message);
+  assert.equal(customUnitSale.body.data.sale.items[0].unit, "sack");
+  savedFlour = await Product.findById(flour._id);
+  assert.equal(savedFlour.stockQuantity, 2);
+
   // 3. Business A cannot sell Business B's product.
   const crossBusinessSale = await request("/api/sales", {
     method: "POST",
@@ -333,7 +378,7 @@ assert.equal(
 
   assert.equal(
     await Sale.countDocuments({ businessId: businessAId }),
-    1
+    2
   );
 
   assert.equal(

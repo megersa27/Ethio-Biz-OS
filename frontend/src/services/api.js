@@ -245,6 +245,15 @@ export function createSale(token, sale) {
   });
 }
 
+// Save a custom unit relationship for a product from the sales workflow.
+export function registerSaleUnit(token, productId, relationship) {
+  return apiRequest('/sales/units', {
+    method: 'POST',
+    token,
+    body: { productId, ...relationship },
+  });
+}
+
 // Add a payment to an existing sale with an outstanding balance.
 export function recordSalePayment(token, saleId, payment) {
   return apiRequest(`/sales/${saleId}/payments`, {
