@@ -1517,6 +1517,7 @@ export default function SalesPage({ token, setActivePage }) {
                 <th>{t('sales.thSaleId')}</th>
                 <th>{t('sales.thCustomer')}</th>
                 <th>{t('sales.thItems')}</th>
+                <th>{t('sales.thUnit')}</th>
                 <th>{t('sales.thTotal')}</th>
                 <th>{t('sales.thPaid')}</th>
                 <th>{t('sales.thBalance')}</th>
@@ -1528,20 +1529,20 @@ export default function SalesPage({ token, setActivePage }) {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="sales-table-empty">
+                  <td colSpan={10} className="sales-table-empty">
                     {t('sales.loadingSales')}
                   </td>
                 </tr>
               ) : sales.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="sales-table-empty">
+                  <td colSpan={10} className="sales-table-empty">
                     {t('sales.noSales')}
                   </td>
                 </tr>
               ) : (
                 groupedSales.flatMap((group) => [
                   <tr key={`${group.key}-header`} className="sales-day-header-row">
-                    <td colSpan={9} className="sales-day-header-cell">
+                    <td colSpan={10} className="sales-day-header-cell">
                       <div className="sales-day-header-content">
                         <span>{t(group.label)}</span>
                         <small>{group.sales.length}</small>
@@ -1558,6 +1559,11 @@ export default function SalesPage({ token, setActivePage }) {
                       <td>
                         {Array.isArray(sale.items)
                           ? sale.items.map((item) => `${item.productName} × ${item.quantity}`).join(', ')
+                          : '—'}
+                      </td>
+                      <td>
+                        {Array.isArray(sale.items)
+                          ? sale.items.map((item) => item.unit || '—').join(', ')
                           : '—'}
                       </td>
                       <td><strong>{formatMinor(sale.totalAmountMinor)}</strong></td>
