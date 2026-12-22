@@ -472,27 +472,189 @@
   color: var(--muted);
 }
 
-@media (max-width: 600px) {
-  .products-toolbar {
-    align-items: flex-start;
-  }
+.products-category-dropdown {
+  position: relative;
+  min-width: 0;
+}
 
-  .products-toolbar .primary-button {
-    flex-shrink: 0;
-    padding: 0 10px;
-    font-size: 11px;
-  }
+.products-category-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 43px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
 
-  .products-modal-backdrop {
-    align-items: end;
-    padding: 0;
-  }
+.products-category-trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-  .products-modal {
-    width: 100%;
-    max-height: 92vh;
-    box-sizing: border-box;
-    padding: 22px 17px;
-    border-radius: 18px 18px 0 0;
-  }
+.products-category-trigger svg {
+  flex: 0 0 auto;
+  margin-left: 8px;
+  transition: transform 150ms ease;
+}
+
+.products-category-trigger.is-open svg {
+  transform: rotate(180deg);
+}
+
+.products-category-trigger:focus,
+.products-category-trigger.is-open {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(23, 107, 77, 0.08);
+  outline: none;
+}
+
+.products-category-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  width: 100%;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid #dfe7e2;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(30, 45, 38, 0.16);
+}
+
+.products-category-menu button {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #1d3027;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.products-category-menu button:hover,
+.products-category-menu button:focus-visible {
+  background: #edf7f1;
+  outline: none;
+}
+
+.products-category-menu button.is-selected {
+  background: #dff2e8;
+  color: #176b4d;
+  font-weight: 700;
+}
+
+:root[data-theme='dark'] .products-category-trigger {
+  background: var(--input-bg);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+:root[data-theme='dark'] .products-category-menu {
+  background: #1b2823;
+  border-color: #365047;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+}
+
+:root[data-theme='dark'] .products-category-menu button {
+  color: #edf7f1;
+}
+
+:root[data-theme='dark'] .products-category-menu button:hover,
+:root[data-theme='dark'] .products-category-menu button:focus-visible {
+  background: #263b33;
+}
+
+:root[data-theme='dark'] .products-category-menu button.is-selected {
+  background: rgba(105, 224, 163, 0.16);
+  color: #82dcb1;
+}
+
+.products-name-dropdown {
+  position: relative;
+  min-width: 0;
+}
+
+.products-name-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  width: 100%;
+  max-height: 246px;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid #dfe7e2;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(30, 45, 38, 0.16);
+}
+
+.products-name-menu button {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #1d3027;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.products-name-menu button:hover,
+.products-name-menu button:focus-visible {
+  background: #edf7f1;
+  outline: none;
+}
+
+.products-name-option-title {
+  overflow: hidden;
+  color: #1d3027;
+  font-size: 12px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.products-name-option-meta {
+  color: #687970;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+:root[data-theme='dark'] .products-name-menu {
+  background: #1b2823;
+  border-color: #365047;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+}
+
+:root[data-theme='dark'] .products-name-menu button:hover,
+:root[data-theme='dark'] .products-name-menu button:focus-visible {
+  background: #263b33;
+}
+
+:root[data-theme='dark'] .products-name-option-title {
+  color: #edf7f1;
+}
+
+:root[data-theme='dark'] .products-name-option-meta {
+  color: #9fb0a7;
 }

@@ -1353,7 +1353,7 @@ export default function SalesPage({ token, setActivePage }) {
               )}
 
               <button
-                className="primary-button"
+                className="primary-button sales-record-sale-button"
                 type="submit"
                 disabled={saving || loading}
               >
@@ -1476,7 +1476,7 @@ export default function SalesPage({ token, setActivePage }) {
               <div className="sales-form-footer">
                 <button
                   type="button"
-                  className="secondary-button"
+                  className="secondary-button sales-payment-cancel"
                   onClick={() => {
                     setPaymentSale(null);
                     setFormError('');
@@ -1485,7 +1485,7 @@ export default function SalesPage({ token, setActivePage }) {
                 >
                   {t('common.cancel')}
                 </button>
-                <button className="primary-button" type="submit" disabled={saving}>
+                <button className="primary-button sales-payment-submit" type="submit" disabled={saving}>
                   {saving ? t('common.saving') : t('sales.recordPaymentBtn')}
                 </button>
               </div>
@@ -1521,26 +1521,27 @@ export default function SalesPage({ token, setActivePage }) {
                 <th>{t('sales.thPaid')}</th>
                 <th>{t('sales.thBalance')}</th>
                 <th>{t('sales.thStatus')}</th>
+                <th>{t('sales.thAction')}</th>
               </tr>
             </thead>
 
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="sales-table-empty">
+                  <td colSpan={9} className="sales-table-empty">
                     {t('sales.loadingSales')}
                   </td>
                 </tr>
               ) : sales.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="sales-table-empty">
+                  <td colSpan={9} className="sales-table-empty">
                     {t('sales.noSales')}
                   </td>
                 </tr>
               ) : (
                 groupedSales.flatMap((group) => [
                   <tr key={`${group.key}-header`} className="sales-day-header-row">
-                    <td colSpan={8} className="sales-day-header-cell">
+                    <td colSpan={9} className="sales-day-header-cell">
                       <div className="sales-day-header-content">
                         <span>{t(group.label)}</span>
                         <small>{group.sales.length}</small>
@@ -1566,6 +1567,21 @@ export default function SalesPage({ token, setActivePage }) {
                         <span className={`sales-status sales-status-${getPaymentStatus(sale)}`}>
                           {getPaymentLabel(sale, t)}
                         </span>
+                      </td>
+                      <td>
+                        {Number(sale.balanceDueMinor || 0) > 0 && sale.saleStatus !== 'CANCELLED' ? (
+                          <button
+                            type="button"
+                            className="sales-payment-button"
+                            onClick={() => openPaymentForm(sale)}
+                            disabled={saving}
+                          >
+                            <Wallet size={14} />
+                            {t('sales.recordPaymentBtn')}
+                          </button>
+                        ) : (
+                          '—'
+                        )}
                       </td>
                     </tr>
                   )),

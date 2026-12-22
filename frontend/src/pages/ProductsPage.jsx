@@ -8,6 +8,7 @@ import {
   RefreshCw,
   X,
   Archive,
+  ChevronDown,
 } from 'lucide-react';
 
 import {
@@ -118,6 +119,8 @@ export default function ProductsPage({ token }) {
   const [notice, setNotice] = useState('');
   const [search, setSearch] = useState('');
   const [formOpen, setFormOpen] = useState(false);
+  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
+  const [nameDropdownOpen, setNameDropdownOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [form, setForm] = useState(emptyForm);
 
@@ -169,6 +172,15 @@ export default function ProductsPage({ token }) {
     return findExistingProduct(products, form.name);
   }, [formOpen, editingProduct, products, form.name]);
 
+  const nameSuggestions = useMemo(() => {
+    const query = normalizeProductName(form.name).toLocaleLowerCase();
+    if (!formOpen || editingProduct || query.length < 1) return [];
+
+    return products
+      .filter((product) => String(product.name || '').toLocaleLowerCase().includes(query))
+      .slice(0, 6);
+  }, [formOpen, editingProduct, products, form.name]);
+
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
 
@@ -186,6 +198,8 @@ export default function ProductsPage({ token }) {
     setForm(emptyForm);
     setError('');
     setNotice('');
+    setCategoryDropdownOpen(false);
+    setNameDropdownOpen(false);
     setFormOpen(true);
   }
 
@@ -215,6 +229,8 @@ export default function ProductsPage({ token }) {
 
   function closeForm() {
     setFormOpen(false);
+    setCategoryDropdownOpen(false);
+    setNameDropdownOpen(false);
     setEditingProduct(null);
     setForm(emptyForm);
   }
@@ -223,7 +239,7 @@ export default function ProductsPage({ token }) {
     const { name, value } = event.target;
 
     setForm((current) => ({ ...current, [name]: value }));
-    setError('');
+    if (name === 'name') setNameDropdownOpen(true);
   }
 
   function addUnitVariant() {
@@ -588,34 +604,107 @@ export default function ProductsPage({ token }) {
             <form className="products-form" onSubmit={handleSubmit}>
               <label>
                 {t('products.name')}
-                <input
-                  name="name"
-                  value={form.name}
-                  onChange={updateField}
-                  maxLength={150}
-                  placeholder={t('products.namePh')}
-                  required
-                />
+                <div className="products-name-dropdown">
+                  <input
+                    name="name"
+                    value={form.name}
+                    onChange={updateField}
+                    onFocus={() => setNameDropdownOpen(true)}
+                    onBlur={() => setNameDropdownOpen(false)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') setNameDropdownOpen(false);
+                    }}
+                    maxLength={150}
+                    placeholder={t('products.namePh')}
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="words"
+                    spellCheck="false"
+                    required
+                  />
+
+                  {nameDropdownOpen && nameSuggestions.length > 0 && (
+                    <div className="products-name-menu" role="listbox" aria-label={t('products.name')}>
+                      {nameSuggestions.map((product) => (
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={false}
+                          key={String(product._id || product.name)}
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => {
+                            setForm((current) => ({
+                              ...current,
+                              name: product.name || '',
+                              category: product.category || current.category,
+                              unit: units.includes(product.unit) ? product.unit : current.unit,
+                            }));
+                            setNameDropdownOpen(false);
+                          }}
+                        >
+                          <span className="products-name-option-title">{product.name}</span>
+                          <span className="products-name-option-meta">
+                            {product.category || 'General'} · {unitLabels[product.unit] || product.unit || 'Piece'}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </label>
 
               <div className="products-form-grid">
                 <label>
                   {t('products.category')}
-                  <select
-                    name="category"
-                    value={form.category}
-                    onChange={updateField}
-                    required
-                  >
-                    {!categoryOptions.includes(form.category) && form.category && (
-                      <option value={form.category}>{form.category}</option>
+                  <div className="products-category-dropdown">
+                    <button
+                      type="button"
+                      className={`products-category-trigger${categoryDropdownOpen ? ' is-open' : ''}`}
+                      onClick={() => setCategoryDropdownOpen((open) => !open)}
+                      aria-haspopup="listbox"
+                      aria-expanded={categoryDropdownOpen}
+                    >
+                      <span>{form.category}</span>
+                      <ChevronDown size={15} aria-hidden="true" />
+                    </button>
+
+                    {categoryDropdownOpen && (
+                      <div
+                        className="products-category-menu"
+                        role="listbox"
+                        aria-label={t('products.category')}
+                      >
+                        {!categoryOptions.includes(form.category) && form.category && (
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={true}
+                            className="is-selected"
+                            onClick={() => {
+                              setCategoryDropdownOpen(false);
+                            }}
+                          >
+                            {form.category}
+                          </button>
+                        )}
+                        {categoryOptions.map((category) => (
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={form.category === category}
+                            className={form.category === category ? 'is-selected' : ''}
+                            key={category}
+                            onClick={() => {
+                              setForm((current) => ({ ...current, category }));
+                              setCategoryDropdownOpen(false);
+                            }}
+                          >
+                            {category}
+                          </button>
+                        ))}
+                      </div>
                     )}
-                    {categoryOptions.map((category) => (
-                      <option key={category} value={category}>
-                        {category}
-                      </option>
-                    ))}
-                  </select>
+                  </div>
                 </label>
 
                 <label>
