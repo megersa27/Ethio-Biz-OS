@@ -183,20 +183,11 @@ async function loadTodaysSales(token) {
   );
 }
 
-const COMMON_SALE_UNITS = ['piece', 'kg', 'g', 'litre', 'ml', 'box', 'pack'];
-
 function getAvailableSaleUnits(product) {
   if (!product) return [];
 
-  const variantNames = (product.units || [])
-    .map((unit) => String(unit?.name || '').trim())
-    .filter(Boolean);
-
-  return Array.from(new Set([
-    String(product.unit || '').trim(),
-    ...variantNames,
-    ...COMMON_SALE_UNITS,
-  ].filter(Boolean)));
+  const baseUnit = String(product.unit || '').trim();
+  return baseUnit ? [baseUnit, 'other'] : ['other'];
 }
 
 export default function SalesPage({ token, setActivePage }) {
@@ -311,6 +302,9 @@ export default function SalesPage({ token, setActivePage }) {
             return {
               ...item,
               productSearch: selectedProduct.name,
+              unitName: getAvailableSaleUnits(selectedProduct).includes(item.unitName)
+                ? item.unitName
+                : (selectedProduct.unit || ''),
             };
           })
         );
@@ -446,6 +440,8 @@ export default function SalesPage({ token, setActivePage }) {
               ...item,
               productSearch: value,
               productId: match ? String(match._id) : '',
+              unitName: match ? (match.unit || '') : '',
+              quantity: '',
             }
           : item
       );
@@ -1129,7 +1125,7 @@ export default function SalesPage({ token, setActivePage }) {
                           <select
                             className="sales-quantity-unit"
                             aria-label="Quantity unit"
-                            value={item.unitName || selectedProduct.unit}
+                            value={item.unitName || selectedProduct.unit || ''}
                             onChange={(event) => {
                               updateItem(index, 'unitName', event.target.value);
                               if (event.target.value !== 'other') {
@@ -1139,9 +1135,10 @@ export default function SalesPage({ token, setActivePage }) {
                             disabled={saving}
                           >
                             {getAvailableSaleUnits(selectedProduct).map((unitName) => (
-                              <option key={unitName} value={unitName}>{unitName}</option>
+                              <option key={unitName} value={unitName}>
+                                {unitName === 'other' ? 'Other' : unitName}
+                              </option>
                             ))}
-                            <option value="other">Other</option>
                           </select>
                         )}
                       </div>

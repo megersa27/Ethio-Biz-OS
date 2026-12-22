@@ -245,6 +245,27 @@ assert.equal(
   String(sale.userId || tokenA.userId || saleMovement.performedBy)
 );
 
+  const unregisteredUnitSale = await request("/api/sales", {
+    method: "POST",
+    token: tokenA,
+    body: {
+      items: [
+        {
+          productId: String(flour._id),
+          unitName: "kg",
+          quantity: 1,
+        },
+      ],
+      paidAmountMinor: 2000,
+      paymentMethod: "cash",
+    },
+  });
+
+  assert.equal(unregisteredUnitSale.status, 400);
+  assert.match(unregisteredUnitSale.body.message, /not registered/i);
+  savedFlour = await Product.findById(flour._id);
+  assert.equal(savedFlour.stockQuantity, 3);
+
   // 2. An insufficient-stock failure must roll back earlier stock updates.
   // Flour has sufficient stock, but Salt does not have 99 units available.
   const failedMultiItemSale = await request("/api/sales", {

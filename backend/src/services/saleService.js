@@ -243,45 +243,29 @@ async function createSale(tenantId, userId, input = {}) {
           const product = productsById.get(requestedItem.productId);
           const quantity = requestedItem.quantity;
 
-          let unitName = requestedItem.unitName || product.unit;
-          let selectedUnit = Array.isArray(product.units)
-            ? product.units.find((unit) => unit.name === unitName)
+          const requestedUnitName = String(
+            requestedItem.unitName || product.unit
+          ).trim();
+          const selectedUnit = Array.isArray(product.units)
+            ? product.units.find(
+                (unit) => unit.name.toLowerCase() === requestedUnitName.toLowerCase()
+              )
             : null;
+          const isBaseUnit = product.unit.toLowerCase() === requestedUnitName.toLowerCase();
+
+          if (!isBaseUnit && !selectedUnit) {
+            throw createError(
+              `Unit "${requestedUnitName}" is not registered for product "${product.name}"`,
+              400
+            );
+          }
+
+          const unitName = selectedUnit?.name || product.unit;
           let baseQuantity = selectedUnit?.baseQuantity || 1;
           let costPriceMinor = selectedUnit?.costPriceMinor ?? product.costPriceMinor;
           let sellingPriceMinor = selectedUnit?.sellingPriceMinor ?? product.sellingPriceMinor;
 
-          if (unitName === "other") {
-            const newUnitName = String(requestedItem.newUnitName || "").trim();
-            const referenceUnitName = String(
-              requestedItem.referenceUnitName || product.unit
-            ).trim();
-            const referenceQuantity = Number(requestedItem.referenceQuantity);
-            const newUnitQuantity = Number(requestedItem.newUnitQuantity);
-
-            if (!newUnitName || newUnitName.length > 50) {
-              throw createError("A valid custom unit name is required", 400);
-            }
-
-            if (!Number.isFinite(referenceQuantity) || referenceQuantity <= 0 ||
-                !Number.isFinite(newUnitQuantity) || newUnitQuantity <= 0) {
-              throw createError("A valid custom unit relationship is required", 400);
-            }
-
-            const referenceUnit = Array.isArray(product.units)
-              ? product.units.find((unit) => unit.name === referenceUnitName)
-              : null;
-            const referenceBaseQuantity = referenceUnit?.baseQuantity || 1;
-            const referenceCostPriceMinor = referenceUnit?.costPriceMinor ?? product.costPriceMinor;
-            const referenceSellingPriceMinor = referenceUnit?.sellingPriceMinor ?? product.sellingPriceMinor;
-
-            baseQuantity = referenceBaseQuantity * referenceQuantity / newUnitQuantity;
-            costPriceMinor = Math.round(referenceCostPriceMinor * referenceQuantity / newUnitQuantity);
-            sellingPriceMinor = Math.round(referenceSellingPriceMinor * referenceQuantity / newUnitQuantity);
-            unitName = newUnitName;
-          } else {
-            validateQuantityForUnit(quantity, unitName);
-          }
+          validateQuantityForUnit(quantity, unitName);
 
           if (!Number.isFinite(baseQuantity) || baseQuantity <= 0) {
             throw createError(`Product "${product.name}" has an invalid custom unit`, 400);
