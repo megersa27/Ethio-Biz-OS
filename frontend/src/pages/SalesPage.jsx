@@ -183,6 +183,22 @@ async function loadTodaysSales(token) {
   );
 }
 
+const COMMON_SALE_UNITS = ['piece', 'kg', 'g', 'litre', 'ml', 'box', 'pack'];
+
+function getAvailableSaleUnits(product) {
+  if (!product) return [];
+
+  const variantNames = (product.units || [])
+    .map((unit) => String(unit?.name || '').trim())
+    .filter(Boolean);
+
+  return Array.from(new Set([
+    String(product.unit || '').trim(),
+    ...variantNames,
+    ...COMMON_SALE_UNITS,
+  ].filter(Boolean)));
+}
+
 export default function SalesPage({ token, setActivePage }) {
   const { t } = useTranslation();
   const [products, setProducts] = useState(() => readStoredJson('ethioBiz.sales.products', []));
@@ -1087,27 +1103,48 @@ export default function SalesPage({ token, setActivePage }) {
 
                     <label className="sales-quantity-field">
                       {t('sales.quantity')}
-                      <input
-                        type="number"
-                        min={
-                          selectedProduct &&
-                          ['piece', 'box', 'pack'].includes(selectedProduct.unit)
-                            ? '1'
-                            : undefined
-                        }
-                        step={
-                          selectedProduct &&
-                          ['piece', 'box', 'pack'].includes(selectedProduct.unit)
-                            ? '1'
-                            : 'any'
-                        }
-                        value={item.quantity}
-                        onChange={(event) =>
-                          updateItem(index, 'quantity', event.target.value)
-                        }
-                        required
-                        disabled={saving}
-                      />
+                      <div className="sales-quantity-control">
+                        <input
+                          type="number"
+                          min={
+                            selectedProduct &&
+                            ['piece', 'box', 'pack', 'g', 'ml'].includes(item.unitName || selectedProduct.unit)
+                              ? '1'
+                              : undefined
+                          }
+                          step={
+                            selectedProduct &&
+                            ['piece', 'box', 'pack', 'g', 'ml'].includes(item.unitName || selectedProduct.unit)
+                              ? '1'
+                              : 'any'
+                          }
+                          value={item.quantity}
+                          onChange={(event) =>
+                            updateItem(index, 'quantity', event.target.value)
+                          }
+                          required
+                          disabled={saving}
+                        />
+                        {selectedProduct && (
+                          <select
+                            className="sales-quantity-unit"
+                            aria-label="Quantity unit"
+                            value={item.unitName || selectedProduct.unit}
+                            onChange={(event) => {
+                              updateItem(index, 'unitName', event.target.value);
+                              if (event.target.value !== 'other') {
+                                updateItem(index, 'newUnitName', '');
+                              }
+                            }}
+                            disabled={saving}
+                          >
+                            {getAvailableSaleUnits(selectedProduct).map((unitName) => (
+                              <option key={unitName} value={unitName}>{unitName}</option>
+                            ))}
+                            <option value="other">Other</option>
+                          </select>
+                        )}
+                      </div>
                     </label>
 
                     <div className="sales-payment-type-cell">
@@ -1151,28 +1188,6 @@ export default function SalesPage({ token, setActivePage }) {
                       >
                         <Trash2 size={17} />
                       </button>
-                    )}
-
-                    {selectedProduct && (
-                      <label className="sales-unit-field">
-                        Unit
-                        <select
-                          value={item.unitName || selectedProduct.unit}
-                          onChange={(event) => {
-                            updateItem(index, 'unitName', event.target.value);
-                            if (event.target.value !== 'other') {
-                              updateItem(index, 'newUnitName', '');
-                            }
-                          }}
-                          disabled={saving}
-                        >
-                          <option value={selectedProduct.unit}>{selectedProduct.unit}</option>
-                          {(selectedProduct.units || []).map((unit) => (
-                            <option key={unit.name} value={unit.name}>{unit.name}</option>
-                          ))}
-                          <option value="other">Other</option>
-                        </select>
-                      </label>
                     )}
 
                     {selectedProduct && item.unitName === 'other' && (

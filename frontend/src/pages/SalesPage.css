@@ -213,7 +213,7 @@
 
 .sales-line {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(90px, 0.65fr) minmax(110px, 0.7fr) minmax(120px, 0.8fr) 36px;
+  grid-template-columns: minmax(0, 1.7fr) minmax(150px, 1fr) minmax(110px, 0.7fr) minmax(120px, 0.8fr) 36px;
   align-items: center;
   gap: 12px;
   padding: 14px;
@@ -909,9 +909,72 @@
   grid-column: 1 / -1;
 }
 
-.sales-new-customer-actions {
+.sales-new-unit-fields {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+  background: var(--surface-raised, #f7f9f7);
+  border: 1px solid var(--border, #e7ece9);
+  border-radius: 10px;
+}
+
+.sales-new-unit-field {
+  min-width: 0;
+}
+
+.sales-quantity-control {
   display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 9px;
+  align-items: stretch;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--input-bg, #fff);
+  border: 1px solid var(--border, #dfe7e2);
+  border-radius: 10px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.sales-quantity-control:focus-within {
+  border-color: #27946d;
+  box-shadow: 0 0 0 3px rgb(39 148 109 / 12%);
+}
+
+.sales-quantity-control input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 72px;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.sales-quantity-control .sales-quantity-unit {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 92px;
+  padding: 11px 28px 11px 9px;
+  border: 0;
+  border-left: 1px solid var(--border, #dfe7e2);
+  border-radius: 0;
+  background-color: var(--table-header-bg, #f8faf9);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sales-quantity-control .sales-quantity-unit:focus {
+  border-left-color: var(--border, #dfe7e2);
+  box-shadow: none;
+}
+
+.sales-quantity-control input {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.sales-quantity-control input::-webkit-outer-spin-button,
+.sales-quantity-control input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
 }
