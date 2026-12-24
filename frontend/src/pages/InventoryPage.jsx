@@ -214,11 +214,6 @@ export default function InventoryPage({ token }) {
     };
   }, [token, productFilter, historyPage, reloadKey, t]);
 
-  const totalUnits = products.reduce(
-    (sum, product) => sum + Number(product.stockQuantity || 0),
-    0
-  );
-
   const lowStockCount = products.filter(
     (product) =>
       Number(product.stockQuantity || 0) <=
@@ -393,16 +388,6 @@ export default function InventoryPage({ token }) {
         </article>
 
         <article className="inventory-summary-card">
-          <div className="inventory-summary-icon">
-            <PackagePlus size={20} />
-          </div>
-          <div>
-            <p>{t('inventory.totalUnits')}</p>
-            <strong>{loading ? t('common.loadingEllipsis') : formatQuantity(totalUnits)}</strong>
-          </div>
-        </article>
-
-        <article className="inventory-summary-card">
           <div className="inventory-summary-icon inventory-warning-icon">
             <AlertTriangle size={20} />
           </div>
@@ -425,81 +410,81 @@ export default function InventoryPage({ token }) {
         </div>
 
         <form className="inventory-form" onSubmit={handleSubmit}>
-          <label>
-            {t('inventory.product')}
-            <div className="inventory-product-search-wrap">
-              <input
-                type="text"
-                name="inventoryProductSearch"
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                className="inventory-product-search"
-                value={productSearch}
-                onChange={handleProductSearch}
-                onFocus={handleProductFieldFocus}
-                onBlur={() => setTimeout(closeProductSuggestions, 100)}
-                required
-                disabled={loading || products.length === 0 || saving}
-                placeholder={products.length === 0 ? t('inventory.noProductsOption') : 'Type product name'}
-              />
+          <div className="inventory-form-primary-row">
+            <label>
+              {t('inventory.product')}
+              <div className="inventory-product-search-wrap">
+                <input
+                  type="text"
+                  name="inventoryProductSearch"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  className="inventory-product-search"
+                  value={productSearch}
+                  onChange={handleProductSearch}
+                  onFocus={handleProductFieldFocus}
+                  onBlur={() => setTimeout(closeProductSuggestions, 100)}
+                  required
+                  disabled={loading || products.length === 0 || saving}
+                  placeholder={products.length === 0 ? t('inventory.noProductsOption') : 'Type product name'}
+                />
 
-              {productSearchFocused && (
-                <ul className="inventory-product-suggestions">
-                  {(productSearch.trim()
-                    ? products.filter((product) =>
-                        product.name.toLowerCase().includes(productSearch.trim().toLowerCase())
-                      )
-                    : products
-                  )
-                    .slice(0, 8)
-                    .map((product) => (
-                      <li key={product._id}>
-                        <button
-                          type="button"
-                          className="inventory-product-suggestion"
-                          onMouseDown={(event) => {
-                            event.preventDefault();
-                            handleProductSelect(product);
-                          }}
-                        >
-                          <span>{product.name}</span>
-                          <small>
-                            {formatQuantity(product.stockQuantity)} {product.unit || 'piece'}
-                          </small>
-                        </button>
-                      </li>
-                    ))}
-                </ul>
-              )}
-            </div>
-          </label>
+                {productSearchFocused && (
+                  <ul className="inventory-product-suggestions">
+                    {(productSearch.trim()
+                      ? products.filter((product) =>
+                          product.name.toLowerCase().includes(productSearch.trim().toLowerCase())
+                        )
+                      : products
+                    )
+                      .slice(0, 8)
+                      .map((product) => (
+                        <li key={product._id}>
+                          <button
+                            type="button"
+                            className="inventory-product-suggestion"
+                            onMouseDown={(event) => {
+                              event.preventDefault();
+                              handleProductSelect(product);
+                            }}
+                          >
+                            <span>{product.name}</span>
+                            <small>
+                              {formatQuantity(product.stockQuantity)} {product.unit || 'piece'}
+                            </small>
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
+                )}
+              </div>
+            </label>
 
-          <label>
-            {t('inventory.movementType')}
-            <select
-              name="movementType"
-              value={form.movementType}
-              onChange={updateField}
-              disabled={saving}
-            >
-              <option value="" hidden>{t('inventory.chooseMovement')}</option>
-              {movementOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <span className="inventory-field-hint">
-              {form.movementType
-                ? movementOptions.find(
-                    (option) => option.value === form.movementType
-                  )?.description
-                : ' '}
-            </span>
-          </label>
+            <label>
+              {t('inventory.movementType')}
+              <select
+                name="movementType"
+                value={form.movementType}
+                onChange={updateField}
+                disabled={saving}
+              >
+                <option value="" hidden>{t('inventory.chooseMovement')}</option>
+                {movementOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <span className="inventory-field-hint">
+                {form.movementType
+                  ? movementOptions.find(
+                      (option) => option.value === form.movementType
+                    )?.description
+                  : ' '}
+              </span>
+            </label>
 
-          <div className="inventory-form-grid">
             <label>
               {t('inventory.quantity')}
               <input
@@ -514,7 +499,9 @@ export default function InventoryPage({ token }) {
                 placeholder={t('inventory.quantityPh')}
               />
             </label>
+          </div>
 
+          <div className="inventory-reason-row">
             <label>
               {t('inventory.reason')}
               <div className="inventory-reason-search-wrap">
@@ -576,9 +563,6 @@ export default function InventoryPage({ token }) {
           )}
 
           <div className="inventory-form-footer">
-            <p>
-              {t('inventory.footerNote')}
-            </p>
             <button
               type="submit"
               className="primary-button"
