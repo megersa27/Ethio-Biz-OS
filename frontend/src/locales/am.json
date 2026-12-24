@@ -322,6 +322,7 @@
     "addNewCustomer": "አዲስ ደንበኛ ጨምር",
     "recordCustomerInfo": "የደንበኛ መረጃ ይመዝግቡ",
     "customerInfoRequired": "የደንበኛ መረጃን ለመመዝገብ ስም እና ስልክ አስፈላጊ ናቸው።",
+    "phoneMustBeTenDigits": "ለከፊል ወይም ለብድር ክፍያ 10 አሃዝ ያለው ስልክ ቁጥር ያስገቡ።",
     "partialAmountRequired": "የደንበኛ መረጃን ከመቀመጥ በፊት የከፊል መጠን ያስገቡ።",
     "saveCustomer": "ደንበኛን አስቀምጥ",
     "customerSaved": "ደንበኛው ተመዝግቦ ተመርጧል።",

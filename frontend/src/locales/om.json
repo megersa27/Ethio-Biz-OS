@@ -323,6 +323,7 @@
     "addNewCustomer": "Maamila haaraa dabali",
     "recordCustomerInfo": "Odeeffannoo maamilaa galmeessi",
     "customerInfoRequired": "Odeeffannoo maamilaa galmeessuuf maqaa fi bilbila dirqama.",
+    "phoneMustBeTenDigits": "Kaffaltii muraasaa ykn liqii irratti lakkoofsa bilbilaa dijiitii 10 qabu galchi.",
     "partialAmountRequired": "Odeeffannoo maamilaa olkaasuuf dura kaffaltii hirmaataa galchi.",
     "saveCustomer": "Maamila olkaa'i",
     "customerSaved": "Maamilaan olkaa'ameera; filatameera.",

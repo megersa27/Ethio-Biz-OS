@@ -323,6 +323,7 @@
     "addNewCustomer": "Add new customer",
     "recordCustomerInfo": "Record customer info",
     "customerInfoRequired": "Name and phone are required to record customer information.",
+    "phoneMustBeTenDigits": "Enter a 10-digit phone number for partial or credit payments.",
     "partialAmountRequired": "Please enter the partial amount before saving customer information.",
     "saveCustomer": "Save customer",
     "customerSaved": "Customer saved and selected.",

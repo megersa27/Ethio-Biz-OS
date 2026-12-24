@@ -73,7 +73,7 @@ const validateCustomerInfo = (name, phone, paymentMode, paidAmount, t) => {
   }
 
   if (!/^\d{10}$/.test(cleanPhone)) {
-    return t('sales.customerInfoRequired');
+    return t('sales.phoneMustBeTenDigits');
   }
 
   if (paymentMode === 'partial' && !hasWholeNumberInput(paidAmount)) {
@@ -804,7 +804,11 @@ export default function SalesPage({ token, setActivePage }) {
       const customerValidationError = validateCustomerInfo(name, phone, paymentMode, paidAmount, t);
 
       if (customerValidationError) {
-        setFormError(customerValidationError);
+        if (phone.length !== 10) {
+          setNotice(t('sales.phoneMustBeTenDigits'));
+        } else {
+          setFormError(customerValidationError);
+        }
         return;
       }
 
@@ -953,7 +957,10 @@ export default function SalesPage({ token, setActivePage }) {
     .trim();
 
   const groupedSales = useMemo(() => groupSalesByDay(sales), [sales]);
-  const noticeTone = isTransientRequestError(notice) ? 'warning' : 'success';
+  const noticeTone = isTransientRequestError(notice) ||
+    notice === t('sales.phoneMustBeTenDigits')
+    ? 'warning'
+    : 'success';
   const hasPendingUnitRelationship = items.some((item) => item.unitName === 'other');
 
   return (
@@ -1383,7 +1390,16 @@ export default function SalesPage({ token, setActivePage }) {
                       <input
                         type="tel"
                         value={newCustomerPhone}
-                        onChange={(event) => setNewCustomerPhone(normalizePhone(event.target.value))}
+                        onChange={(event) => {
+                          setNewCustomerPhone(normalizePhone(event.target.value));
+                          setNotice('');
+                        }}
+                        onBlur={() => {
+                          const phone = normalizePhone(newCustomerPhone);
+                          if (phone.length > 0 && phone.length < 10) {
+                            setNotice(t('sales.phoneMustBeTenDigits'));
+                          }
+                        }}
                         maxLength={10}
                         autoComplete="tel"
                         placeholder={t('customers.thPhone')}
@@ -1452,8 +1468,15 @@ export default function SalesPage({ token, setActivePage }) {
             </div>
 
             {notice && !paymentSale && (
-              <div className="sales-alert sales-alert-success" role="status">
-                <CheckCircle2 size={17} />
+              <div
+                className={`sales-alert sales-alert-${noticeTone}`}
+                role={noticeTone === 'warning' ? 'alert' : 'status'}
+              >
+                {noticeTone === 'warning' ? (
+                  <AlertTriangle size={17} />
+                ) : (
+                  <CheckCircle2 size={17} />
+                )}
                 <span>{notice}</span>
               </div>
             )}
