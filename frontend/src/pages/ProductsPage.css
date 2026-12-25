@@ -356,15 +356,15 @@
 }
 
 .products-quantity-unit .products-custom-unit {
-  flex: 0 0 56px;
-  width: 56px;
+  flex: 0 0 84px;
+  width: 84px;
   border-left: 1px solid var(--border) !important;
   padding-inline: 6px;
 }
 
 .products-quantity-unit select {
-  flex: 0 0 56px;
-  width: 56px;
+  flex: 0 0 84px;
+  width: 84px;
   margin-left: auto;
   border-left: 1px solid var(--border) !important;
   padding-inline: 5px;
@@ -377,13 +377,13 @@
   }
 
   .products-quantity-unit input[name="stockQuantity"] {
-    flex-basis: calc(100% - 46px);
+    flex-basis: calc(100% - 69px);
   }
 
   .products-quantity-unit .products-custom-unit,
   .products-quantity-unit select {
-    flex-basis: 46px;
-    width: 46px;
+    flex-basis: 69px;
+    width: 69px;
   }
 }
 
