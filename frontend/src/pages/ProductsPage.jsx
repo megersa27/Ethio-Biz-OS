@@ -15,7 +15,6 @@ import {
   createProduct,
   deactivateProduct,
   getProducts,
-  recordInventoryMovement,
   updateProduct,
 } from '../services/api.js';
 import { formatMinor, parseMoneyToMinor } from '../utils/currency.js';
@@ -239,7 +238,10 @@ export default function ProductsPage({ token }) {
     const { name, value } = event.target;
 
     setForm((current) => ({ ...current, [name]: value }));
-    if (name === 'name') setNameDropdownOpen(true);
+    if (name === 'name') {
+      setNameDropdownOpen(true);
+      setError('');
+    }
   }
 
   function addUnitVariant() {
@@ -335,6 +337,10 @@ export default function ProductsPage({ token }) {
         editingProduct?._id
       );
 
+      if (existingProduct && !editingProduct) {
+        throw new Error(t('products.errDuplicateName'));
+      }
+
       if (existingProduct && editingProduct) {
         throw new Error(t('products.errDuplicateName'));
       }
@@ -347,27 +353,6 @@ export default function ProductsPage({ token }) {
       if (editingProduct) {
         await updateProduct(token, editingProduct._id, productData);
         setNotice(t('products.updated'));
-      } else if (existingProduct) {
-        await updateProduct(token, existingProduct._id, productData);
-
-        const reorderedProducts = [
-          existingProduct,
-          ...products.filter((product) => String(product._id) !== String(existingProduct._id)),
-        ];
-        setProducts(reorderedProducts);
-        writeStoredJson(PRODUCTS_CACHE_KEY, reorderedProducts);
-
-        if (stockQuantity > 0) {
-          await recordInventoryMovement(token, {
-            productId: existingProduct._id,
-            movementType: 'RECEIVED',
-            quantity: stockQuantity,
-            reason: t('products.restockReason'),
-          });
-          setNotice(t('products.alreadyExistsRestocked'));
-        } else {
-          setNotice(t('products.alreadyExistsUpdated'));
-        }
       } else {
         await createProduct(token, {
           ...productData,
@@ -587,16 +572,12 @@ export default function ProductsPage({ token }) {
                 <h2 id="product-form-title">
                   {editingProduct
                     ? t('products.editTitle2')
-                    : matchedExisting
-                      ? t('products.updateExistingTitle')
-                      : t('products.addTitle')}
+                    : t('products.addTitle')}
                 </h2>
                 <p>
                   {editingProduct
                     ? t('products.editLead')
-                    : matchedExisting
-                      ? t('products.updateExistingLead', { name: matchedExisting.name })
-                      : t('products.addLead')}
+                    : t('products.addLead')}
                 </p>
               </div>
             </div>
@@ -748,30 +729,34 @@ export default function ProductsPage({ token }) {
                         onChange={updateField}
                         required
                       />
-                      <select
-                        name="unit"
-                        value={form.unit}
-                        onChange={updateField}
-                        aria-label={t('products.unit')}
-                        required
-                      >
-                        {units.map((unit) => (
-                          <option key={unit} value={unit}>
-                            {unitLabels[unit]}
-                          </option>
-                        ))}
-                      </select>
+                      {form.unit === 'other' ? (
+                        <input
+                          className="products-custom-unit"
+                          name="customUnit"
+                          value={form.customUnit}
+                          onChange={updateField}
+                          maxLength={50}
+                          placeholder={t('products.newUnitPh')}
+                          aria-label={t('products.unit')}
+                          autoFocus
+                          required
+                        />
+                      ) : (
+                        <select
+                          name="unit"
+                          value={form.unit}
+                          onChange={updateField}
+                          aria-label={t('products.unit')}
+                          required
+                        >
+                          {units.map((unit) => (
+                            <option key={unit} value={unit}>
+                              {unit === 'other' ? t('products.newUnitOption') : unitLabels[unit]}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </div>
-                    {form.unit === 'other' && (
-                      <input
-                        name="customUnit"
-                        value={form.customUnit}
-                        onChange={updateField}
-                        maxLength={50}
-                        placeholder="Enter unit (example: carton)"
-                        required
-                      />
-                    )}
                   </label>
                 )}
 
@@ -789,10 +774,10 @@ export default function ProductsPage({ token }) {
                 </label>
               </div>
 
-              {!editingProduct && (
-                <p className="products-form-note">
-                  {t('products.formNote')}
-                </p>
+              {!editingProduct && matchedExisting && !error && (
+                <div className="products-message products-message-error" role="alert">
+                  {t('products.errDuplicateName')}
+                </div>
               )}
 
               {error && (
@@ -813,68 +798,12 @@ export default function ProductsPage({ token }) {
                 <button className="primary-button" type="submit" disabled={saving}>
                   {saving
                     ? t('common.saving')
-                    : editingProduct || matchedExisting
+                    : editingProduct
                       ? t('common.saveChanges')
                       : t('products.createProduct')}
                 </button>
               </div>
             </form>
-
-            <div className="products-unit-variants">
-              <div className="products-unit-variants-heading">
-                <strong>Additional units</strong>
-                <button type="button" className="secondary-button" onClick={addUnitVariant}>
-                  + Add unit
-                </button>
-              </div>
-
-              {form.unitVariants.map((variant, index) => (
-                <div className="products-unit-variant" key={index}>
-                  <input
-                    value={variant.name}
-                    onChange={(event) => updateUnitVariant(index, 'name', event.target.value)}
-                    placeholder="Unit name (pack, carton...)"
-                    maxLength={50}
-                    required
-                  />
-                  <input
-                    type="number"
-                    min="0.001"
-                    step="any"
-                    value={variant.baseQuantity}
-                    onChange={(event) => updateUnitVariant(index, 'baseQuantity', event.target.value)}
-                    placeholder={`${unit || 'Base'} units per variant`}
-                    required
-                  />
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={variant.costPrice}
-                    onChange={(event) => updateUnitVariant(index, 'costPrice', event.target.value)}
-                    placeholder="Cost price"
-                    required
-                  />
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={variant.sellingPrice}
-                    onChange={(event) => updateUnitVariant(index, 'sellingPrice', event.target.value)}
-                    placeholder="Selling price"
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="product-action-button deactivate"
-                    onClick={() => removeUnitVariant(index)}
-                    aria-label="Remove unit"
-                  >
-                    <X size={15} />
-                  </button>
-                </div>
-              ))}
-            </div>
           </section>
         </div>
       )}

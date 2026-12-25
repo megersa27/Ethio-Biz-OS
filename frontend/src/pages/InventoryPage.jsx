@@ -54,10 +54,21 @@ function formatDate(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
 
-  return date.toLocaleString('en-ET', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+  return date.toLocaleDateString('en-ET', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
   });
+}
+
+function getLocalDateKey(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 export default function InventoryPage({ token }) {
@@ -349,6 +360,47 @@ export default function InventoryPage({ token }) {
     }
   }
 
+  const groupedMovements = movements.reduce((groups, movement) => {
+    const dateKey = getLocalDateKey(movement.createdAt);
+    const productId = movement.productId && typeof movement.productId === 'object'
+      ? String(movement.productId._id || '')
+      : String(movement.productId || '');
+    const reasonKey = String(movement.reason || '').trim().toLowerCase();
+    const key = `${dateKey}|${productId}|${movement.movementType}|${reasonKey}`;
+
+    const productName = movement.productId && typeof movement.productId === 'object'
+      ? movement.productId.name
+      : products.find(
+          (product) => String(product._id) === productId
+        )?.name;
+
+    if (!groups.has(key)) {
+      groups.set(key, {
+        _id: key,
+        createdAt: movement.createdAt,
+        movementType: movement.movementType,
+        reason: movement.reason,
+        productName: productName || 'Product',
+        quantity: 0,
+        stockBefore: movement.stockBefore,
+        stockAfter: movement.stockAfter,
+        unit: movement.productId?.unit || '',
+      });
+    }
+
+    const group = groups.get(key);
+    group.quantity += Number(movement.quantity || 0);
+    group.stockBefore = movement.stockBefore;
+
+    if (movement.productId?.unit) {
+      group.unit = movement.productId.unit;
+    }
+
+    return groups;
+  }, new Map());
+
+  const groupedMovementRows = Array.from(groupedMovements.values());
+
   return (
     <section className="inventory-page">
       <div className="inventory-heading">
@@ -639,24 +691,16 @@ export default function InventoryPage({ token }) {
                   </td>
                 </tr>
               ) : (
-                movements.map((movement) => {
+                groupedMovementRows.map((movement) => {
                   const type = movement.movementType;
                   const positive =
                     type === 'RECEIVED' || type === 'ADJUSTMENT_INCREASE' ||
                     type === 'SALE_CANCELLATION';
 
-                  const productName =
-                    movement.productId && typeof movement.productId === 'object'
-                      ? movement.productId.name
-                      : products.find(
-                          (product) =>
-                            String(product._id) === String(movement.productId)
-                        )?.name || 'Product';
-
                   return (
                     <tr key={movement._id}>
                       <td>{formatDate(movement.createdAt)}</td>
-                      <td><strong>{productName}</strong></td>
+                      <td><strong>{movement.productName}</strong></td>
                       <td>
                         <span
                           className={`inventory-type-badge ${
@@ -671,7 +715,7 @@ export default function InventoryPage({ token }) {
                           {positive ? '+' : '−'}{formatQuantity(movement.quantity)}
                         </strong>
                         {' '}
-                        {movement.productId?.unit || ''}
+                        {movement.unit || ''}
                       </td>
                       <td>{formatQuantity(movement.stockBefore)}</td>
                       <td>{formatQuantity(movement.stockAfter)}</td>
